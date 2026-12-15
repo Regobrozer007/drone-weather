@@ -37,6 +37,14 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 h2{font-size:16px;margin:0 0 11px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .notice{font-size:12px;color:#5a6e80;background:#f4f7fa;border-radius:10px;padding:10px;margin-top:12px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+.forecast-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.forecast-table{border-collapse:collapse;width:100%;min-width:880px;font-size:12px;white-space:nowrap}
+.forecast-table th{background:#edf2f6;color:#40566a;text-align:left;padding:9px 10px;position:sticky;top:0}
+.forecast-table td{padding:9px 10px;border-top:1px solid var(--line)}
+.forecast-table tr:nth-child(even) td{background:#fafbfd}
+.forecast-table .hour{font-weight:700}
+.forecast-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:9px}
 footer{font-size:11px;color:#687b8c;line-height:1.5;margin:18px 3px}
 dialog{border:0;border-radius:18px;max-width:440px;width:calc(100% - 28px);padding:0;box-shadow:0 16px 60px #10263d40}
 dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-bottom:5px}.modal label{display:block;font-size:13px;font-weight:650;margin:13px 0 5px}
@@ -78,6 +86,17 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
  </div>
  <div class="notice" id="heightNote">Les valeurs affichées à une hauteur sélectionnée sont limitées par les niveaux réellement fournis par le modèle. Les paramètres sans profil vertical resteront explicitement identifiés comme des valeurs de référence près du sol.</div>
  <div class="actions"><button class="btn primary" id="refresh">Actualiser maintenant</button><button class="btn" id="settings">Seuils & réglages</button></div>
+</section>
+<section class="panel">
+ <div class="sectionhead"><h2>Prévisions heure par heure · 24 h</h2><span class="small" id="forecastHeight">Hauteur sélectionnée : — m AGL</span></div>
+ <div class="small" style="margin-bottom:10px">Prévisions horaires du modèle pour les prochaines 24 heures. Faire défiler horizontalement pour voir toutes les colonnes.</div>
+ <div class="forecast-wrap">
+  <table class="forecast-table">
+   <thead><tr><th>Heure</th><th>Vent km/h</th><th>Vent m/s</th><th>Rafales km/h*</th><th>Temp. °C*</th><th>Rosée °C*</th><th>Nuages %*</th><th>Visibilité km*</th><th>Orage %*</th><th>Givrage indicatif*</th></tr></thead>
+   <tbody id="forecastBody"><tr><td colspan="10">Les prévisions apparaîtront après la première actualisation.</td></tr></tbody>
+  </table>
+ </div>
+ <div class="forecast-legend"><span>* Paramètres de référence modèle près du sol (pas une mesure garantie à la hauteur AGL choisie).</span><span>Vent : profil vertical du modèle interpolé à la hauteur choisie lorsque disponible.</span></div>
 </section>
 <section class="panel">
  <h2>Sources et qualité des données</h2>
@@ -173,6 +192,29 @@ async function fetchKp(){
  return rows.filter(x=>Number.isFinite(x.Kp)).sort((a,b)=>new Date(b.time_tag)-new Date(a.time_tag))[0]||null;
 }
 function nearestIndex(times){const now=Date.now();let best=0,delta=Infinity;times.forEach((t,i)=>{let d=Math.abs(new Date(t).getTime()-now);if(d<delta){delta=d;best=i}});return best}
+
+function renderForecast(w,h){
+ const body=$("#forecastBody"); const a=w.hourly; const start=nearestIndex(a.time);
+ $("#forecastHeight").textContent="Hauteur sélectionnée : "+h+" m AGL";
+ const rows=[];
+ for(let n=0;n<24;n++){
+  const i=start+n;if(i>=a.time.length)break;
+  const wind=windAt(a,h,i)?.v;
+  const gust=a.wind_gusts_10m?.[i],temp=a.temperature_2m?.[i],dew=a.dew_point_2m?.[i];
+  const rh=a.relative_humidity_2m?.[i],cloud=a.cloud_cover?.[i],vis=a.visibility?.[i],storm=a.thunderstorm_probability?.[i];
+  let ice="ND";
+  if(Number.isFinite(temp)&&Number.isFinite(rh)&&Number.isFinite(cloud)){
+   if(temp<=0&&rh>=90&&cloud>=60)ice="Élevé";
+   else if(temp<=3&&rh>=80&&cloud>=40)ice="Modéré";
+   else ice="Faible";
+  }
+  const time=new Date(a.time[i]).toLocaleString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  const cell=v=>Number.isFinite(v)?fmt(v,1):"—";
+  rows.push(`<tr><td class="hour">${time}</td><td>${cell(wind)}</td><td>${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td>${cell(gust)}</td><td>${cell(temp)}</td><td>${cell(dew)}</td><td>${cell(cloud)}</td><td>${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td>${ice}</td></tr>`);
+ }
+ body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="10">Prévisions horaires indisponibles.</td></tr>';
+}
+
 async function refreshAll(){
  status("Actualisation…");$("#refresh").disabled=true;
  try{
@@ -200,6 +242,7 @@ async function refreshAll(){
   paint("sat",null,"ND","Nombre réel non accessible via navigateur web");
   paint("kp",kp?.Kp??null,kp?fmt(kp.Kp,2):"ND",kp?"NOAA · "+new Date(kp.time_tag).toLocaleString("fr-FR"):"Indice indisponible");
   lastData={loc,w,kp,index:i,height:h,wind,values:{wind:windVal,gust,temp,dew,cloud,visibility:Number.isFinite(vis)?vis/1000:null,storm,ice:icing,kp:kp?.Kp}};
+  renderForecast(w,h);
   $("#updated").textContent="Actualisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
   $("#heightNote").textContent=`Vent : ${wind?.quality||"profil vertical indisponible"}. Rafales : valeur modèle à 10 m (pas de profil vertical fourni). Température, point de rosée, nuages, visibilité et orage : paramètres modèle près du sol, non mesurés directement à ${h} m AGL. Hauteur AGL et altitude modèle ne sont pas interchangeables sans connaître le relief.`;
   status("Données actualisées");updateOverall();
