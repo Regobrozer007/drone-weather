@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10263d">
+<meta name="description" content="Tableau de bord météo pour opérations de drones">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Drone Weather</title>
+<style>
+:root{color-scheme:light;--navy:#10263d;--ink:#172b3d;--muted:#607487;--line:#dce5ec;--bg:#f3f6f9;--green:#16834c;--greenbg:#e8f6ee;--amber:#a96b00;--amberbg:#fff4d9;--red:#bd3030;--redbg:#ffebeb;--gray:#64748b;--graybg:#edf1f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:18px max(16px,calc((100vw - 980px)/2));}
+.head{max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:21px;letter-spacing:.04em;margin:0}header p{margin:3px 0 0;color:#c5d5e3;font-size:12px}
+main{max-width:980px;margin:18px auto;padding:0 14px 36px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:14px;box-shadow:0 2px 8px #18334d08}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.status{font-size:12px;border-radius:99px;padding:5px 9px;background:#e7edf3;color:#45586a;font-weight:650}
+.location{font-weight:700;font-size:16px;margin-top:3px}.coords,.small{font-size:12px;color:var(--muted)}
+.btn{border:1px solid #c8d4de;background:white;color:var(--ink);border-radius:10px;padding:9px 12px;font-weight:650;cursor:pointer}
+.btn.primary{background:var(--navy);color:white;border-color:var(--navy)}
+.heightrow{display:flex;align-items:center;gap:12px;margin-top:10px}.heightrow input{width:112px;font-size:23px;font-weight:750;border:1px solid var(--line);border-radius:10px;padding:7px 9px;color:var(--ink)}
+.heightrow span{color:var(--muted);font-size:13px}
+.overall{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;border:2px solid var(--line);background:#f8fafc}
+.drone{width:58px;height:58px;flex:none}.overall strong{display:block;font-size:18px}.overall p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.state-green{background:var(--greenbg);border-color:#9bd5b3}.state-orange{background:var(--amberbg);border-color:#f0d18a}.state-red{background:var(--redbg);border-color:#efb0b0}.state-unknown{background:var(--graybg);border-color:#cbd5df}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{border:2px solid var(--line);border-radius:13px;padding:12px;background:#fff;min-height:112px;text-align:left;color:inherit;cursor:pointer;position:relative}
+.tile:focus,.btn:focus,input:focus{outline:3px solid #7eb7e8;outline-offset:2px}
+.tile .name{font-size:12px;color:#52677a;font-weight:650;display:block}
+.tile .value{display:block;font-size:22px;font-weight:780;line-height:1.2;margin:9px 0 3px;overflow-wrap:anywhere}
+.tile .sub{display:block;font-size:11px;color:#607487}
+.tile .edit{position:absolute;right:9px;top:8px;font-size:12px;color:#64748b}
+.tile.green{background:var(--greenbg);border-color:#9bd5b3}.tile.orange{background:var(--amberbg);border-color:#f0d18a}.tile.red{background:var(--redbg);border-color:#efb0b0}.tile.unknown{background:var(--graybg);border-color:#cbd5df}
+h2{font-size:16px;margin:0 0 11px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.notice{font-size:12px;color:#5a6e80;background:#f4f7fa;border-radius:10px;padding:10px;margin-top:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+footer{font-size:11px;color:#687b8c;line-height:1.5;margin:18px 3px}
+dialog{border:0;border-radius:18px;max-width:440px;width:calc(100% - 28px);padding:0;box-shadow:0 16px 60px #10263d40}
+dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-bottom:5px}.modal label{display:block;font-size:13px;font-weight:650;margin:13px 0 5px}
+.modal input{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font-size:16px}
+.modal .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modal .buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#10263d;color:white;padding:10px 15px;border-radius:99px;font-size:13px;display:none;z-index:5}
+@media(max-width:620px){main{margin-top:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{min-height:108px;padding:10px}.tile .value{font-size:20px}.panel{padding:13px}.overall strong{font-size:16px}}
+@media(max-width:360px){.grid{grid-template-columns:1fr 1fr}.tile .value{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>DRONE WEATHER</h1><p>Tableau de bord météo opérationnel</p></div><span class="status" id="appStatus">Initialisation…</span></div></header>
+<main>
+<section class="panel">
+ <div class="topline"><div><div class="small">POSITION GPS</div><div class="location" id="place">Position non définie</div><div class="coords" id="coords">Autorise la géolocalisation pour commencer.</div></div><button class="btn" id="locate">Actualiser GPS</button></div>
+ <div class="heightrow"><input id="height" type="number" min="1" max="500" step="1" value="50" aria-label="Hauteur du drone en mètres"><span>mètres au-dessus du sol (AGL)<br><b>Hauteur sélectionnée</b></span></div>
+ <div class="small" style="margin-top:5px">La météo sera recalculée lorsque tu modifies la hauteur.</div>
+</section>
+<section class="panel">
+ <div class="sectionhead"><h2>Synthèse des conditions</h2><span class="small" id="updated">Pas encore actualisé</span></div>
+ <div class="overall state-unknown" id="overall">
+  <svg class="drone" viewBox="0 0 100 100" aria-label="Drone"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M50 50L23 23M50 50L77 23M50 50L23 77M50 50L77 77"/><path d="M38 50h24M50 38v24"/><circle cx="18" cy="18" r="10"/><circle cx="82" cy="18" r="10"/><circle cx="18" cy="82" r="10"/><circle cx="82" cy="82" r="10"/></g><rect x="39" y="39" width="22" height="22" rx="6" fill="currentColor"/></svg>
+  <div><strong id="overallTitle">ÉVALUATION INDISPONIBLE</strong><p id="overallReason">Récupération des données nécessaire. Les données manquantes ne sont jamais considérées comme favorables.</p></div>
+ </div>
+</section>
+<section class="panel">
+ <div class="sectionhead"><h2>Paramètres météorologiques</h2><span class="small">Toucher une case pour régler ses seuils</span></div>
+ <div class="grid" id="tiles">
+  <button class="tile unknown" data-key="wind"><span class="name">Vent</span><span class="value">—</span><span class="sub">km/h · m/s</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="gust"><span class="name">Rafales</span><span class="value">—</span><span class="sub">km/h · m/s</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="temp"><span class="name">Température</span><span class="value">—</span><span class="sub">°C</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="dew"><span class="name">Point de rosée</span><span class="value">—</span><span class="sub">°C · indicatif près du sol</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="cloud"><span class="name">Couverture nuageuse</span><span class="value">—</span><span class="sub">%</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="visibility"><span class="name">Visibilité</span><span class="value">—</span><span class="sub">km</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="storm"><span class="name">Risque orageux</span><span class="value">—</span><span class="sub">Probabilité modèle · %</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="ice"><span class="name">Risque de givrage</span><span class="value">—</span><span class="sub">Indice indicatif</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="sat"><span class="name">Satellites GNSS</span><span class="value">ND</span><span class="sub">Non exposé par le navigateur</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="kp"><span class="name">Indice Kp</span><span class="value">—</span><span class="sub">NOAA · indice géomagnétique</span><span class="edit">⚙</span></button>
+ </div>
+ <div class="notice" id="heightNote">Les valeurs affichées à une hauteur sélectionnée sont limitées par les niveaux réellement fournis par le modèle. Les paramètres sans profil vertical resteront explicitement identifiés comme des valeurs de référence près du sol.</div>
+ <div class="actions"><button class="btn primary" id="refresh">Actualiser maintenant</button><button class="btn" id="settings">Seuils & réglages</button></div>
+</section>
+<section class="panel">
+ <h2>Sources et qualité des données</h2>
+ <div class="small" id="sourceInfo">Météo : Open-Meteo · Kp : NOAA SWPC · Position : GPS du téléphone ou de l'ordinateur.</div>
+ <div class="notice">Cette application est un prototype d'aide à la décision. Elle ne délivre pas d'autorisation de vol et ne remplace ni les limites constructeur, ni l'analyse locale, ni les vérifications réglementaires. Le givrage est un indicateur météo simplifié, pas une détection de glace ni une garantie d'absence de givrage.</div>
+</section>
+<footer>Drone Weather · Prototype. Actualisation automatique toutes les 15 minutes lorsque la page est active. L'actualisation en arrière-plan n'est pas garantie par les navigateurs mobiles. Pour utiliser le GPS, ouvrir l'application via HTTPS et autoriser la localisation.</footer>
+</main>
+<dialog id="thresholdDialog"><div class="modal"><h2 id="modalTitle">Réglage</h2><div class="small" id="modalCurrent"></div><div id="modalFields"></div><div class="buttons"><button class="btn" id="cancelModal">Annuler</button><button class="btn primary" id="saveModal">Enregistrer</button></div></div></dialog>
+<dialog id="settingsDialog"><div class="modal"><h2>Seuils & réglages</h2><p class="small">Les limites sont enregistrées sur cet appareil. Les seuils orange sont calculés automatiquement à 80 % de la limite haute ou de la limite basse selon le paramètre.</p><div id="settingsSummary" class="small"></div><div class="buttons"><button class="btn primary" id="closeSettings">Fermer</button></div></div></dialog>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const defaults={
+ wind:{label:"Vent",unit:"km/h",max:50,enabled:true,kind:"max"},
+ gust:{label:"Rafales",unit:"km/h",max:60,enabled:true,kind:"max"},
+ temp:{label:"Température",unit:"°C",min:null,max:null,enabled:false,kind:"range"},
+ dew:{label:"Point de rosée",unit:"°C",min:null,max:null,enabled:false,kind:"range"},
+ cloud:{label:"Couverture nuageuse",unit:"%",max:null,enabled:false,kind:"max"},
+ visibility:{label:"Visibilité",unit:"km",min:null,enabled:false,kind:"min"},
+ storm:{label:"Risque orageux",unit:"%",max:null,enabled:false,kind:"max"},
+ ice:{label:"Risque de givrage",unit:"niveau",max:null,enabled:false,kind:"max"},
+ sat:{label:"Satellites GNSS",unit:"",min:null,enabled:false,kind:"min"},
+ kp:{label:"Indice Kp",unit:"",max:null,enabled:false,kind:"max"}
+};
+let limits=JSON.parse(localStorage.getItem("dw_limits")||"null")||defaults;
+let lastData=null, currentHeight=Number(localStorage.getItem("dw_height")||50), timer=null, activeKey=null;
+$("#height").value=currentHeight;
+function save(){localStorage.setItem("dw_limits",JSON.stringify(limits));localStorage.setItem("dw_height",String(currentHeight))}
+function toast(s){let t=$("#toast");t.textContent=s;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
+function status(s){$("#appStatus").textContent=s}
+function fmt(v,d=1){return Number.isFinite(v)?Number(v).toFixed(d):"—"}
+function windAt(arrays,h,i){
+ const levels=[10,20,30,40,50,70,80,100,120];
+ const vals=levels.map(l=>arrays["wind_speed_"+l+"m"]?.[i]);
+ let pts=levels.map((l,j)=>({h:l,v:vals[j]})).filter(p=>Number.isFinite(p.v));
+ if(!pts.length)return null;
+ if(h<=pts[0].h)return {v:pts[0].v,quality:"Modèle à "+pts[0].h+" m"};
+ if(h>=pts[pts.length-1].h)return {v:pts[pts.length-1].v,quality:"Extrapolation au-dessus de "+pts[pts.length-1].h+" m"};
+ for(let j=0;j<pts.length-1;j++){let a=pts[j],b=pts[j+1];if(h>=a.h&&h<=b.h){let f=(h-a.h)/(b.h-a.h);return {v:a.v+(b.v-a.v)*f,quality:"Interpolation modèle "+a.h+"–"+b.h+" m"}}}
+ return null;
+}
+function classify(key,value){
+ const l=limits[key]; if(!Number.isFinite(value)||!l||!l.enabled)return "unknown";
+ if(l.kind==="max"&&l.max!=null){if(value>l.max)return "red";if(value>=l.max*.8)return "orange";return "green"}
+ if(l.kind==="min"&&l.min!=null){if(value<l.min)return "red";if(value<=l.min*1.2)return "orange";return "green"}
+ if(l.kind==="range"&&(l.min!=null||l.max!=null)){
+  if(l.min!=null&&value<l.min||l.max!=null&&value>l.max)return "red";
+  if(l.min!=null&&value<l.min+(Math.abs(l.min)*.2||1)||l.max!=null&&value>l.max*.8)return "orange";
+  return "green";
+ }
+ return "unknown";
+}
+function paint(key,value,main,sub){
+ const el=document.querySelector(`[data-key="${key}"]`);if(!el)return;
+ el.className="tile "+classify(key,value);
+ el.querySelector(".value").textContent=main;
+ el.querySelector(".sub").textContent=sub;
+}
+function updateOverall(){
+ const checked=Object.keys(limits).filter(k=>limits[k].enabled);
+ const states=checked.map(k=>document.querySelector(`[data-key="${k}"]`)?.classList.contains("red")?"red":document.querySelector(`[data-key="${k}"]`)?.classList.contains("orange")?"orange":document.querySelector(`[data-key="${k}"]`)?.classList.contains("green")?"green":"unknown");
+ let state="green",reason="Tous les paramètres configurés sont dans leurs seuils.";
+ if(!checked.length||states.includes("unknown")){state="unknown";reason="Seuils non définis ou données indisponibles pour au moins un paramètre surveillé."}
+ else if(states.includes("red")){state="red";reason="Au moins une limite configurée est dépassée."}
+ else if(states.includes("orange")){state="orange";reason="Au moins un paramètre approche de sa limite."}
+ const box=$("#overall");box.className="overall state-"+state;
+ $("#overallTitle").textContent=state==="green"?"SEUILS CONFIGURÉS RESPECTÉS":state==="orange"?"VIGILANCE REQUISE":state==="red"?"LIMITE DÉPASSÉE":"ÉVALUATION INDISPONIBLE";
+ $("#overallReason").textContent=reason;
+}
+async function getLocation(){
+ return new Promise((resolve,reject)=>{
+  if(!navigator.geolocation)return reject(Error("Géolocalisation indisponible sur ce navigateur."));
+  navigator.geolocation.getCurrentPosition(async pos=>{
+   const lat=pos.coords.latitude,lon=pos.coords.longitude;
+   $("#coords").textContent=lat.toFixed(5)+", "+lon.toFixed(5)+" · précision GPS ±"+Math.round(pos.coords.accuracy)+" m";
+   $("#place").textContent="Position GPS obtenue";
+   try{let r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);let j=await r.json();let a=j.address||{};$("#place").textContent=a.city||a.town||a.village||a.municipality||a.county||j.name||"Position GPS";}catch(e){}
+   resolve({lat,lon,alt:pos.coords.altitude,accuracy:pos.coords.accuracy});
+  },err=>reject(Error(err.code===1?"Autorisation GPS refusée. Active la localisation pour ce site.":"Position GPS indisponible.")),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+ });
+}
+async function fetchWeather(loc){
+ const hourly="temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,wind_gusts_10m,thunderstorm_probability,freezing_level_height,wind_speed_10m,wind_speed_20m,wind_speed_30m,wind_speed_40m,wind_speed_50m,wind_speed_70m,wind_speed_80m,wind_speed_100m,wind_speed_120m";
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=${hourly}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,wind_speed_10m,wind_gusts_10m&forecast_days=2&wind_speed_unit=kmh&timezone=auto`;
+ const r=await fetch(url);if(!r.ok)throw Error("Service météo indisponible ("+r.status+")");return await r.json();
+}
+async function fetchKp(){
+ const r=await fetch("https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json");if(!r.ok)throw Error("Kp indisponible");
+ const j=await r.json();let rows=[];
+ if(Array.isArray(j)&&j.length&&Array.isArray(j[0])){rows=j.slice(1).map(x=>({time_tag:x[0],Kp:Number(x[1])}))}
+ else if(Array.isArray(j)){rows=j.map(x=>({time_tag:x.time_tag,Kp:Number(x.Kp)}))}
+ return rows.filter(x=>Number.isFinite(x.Kp)).sort((a,b)=>new Date(b.time_tag)-new Date(a.time_tag))[0]||null;
+}
+function nearestIndex(times){const now=Date.now();let best=0,delta=Infinity;times.forEach((t,i)=>{let d=Math.abs(new Date(t).getTime()-now);if(d<delta){delta=d;best=i}});return best}
+async function refreshAll(){
+ status("Actualisation…");$("#refresh").disabled=true;
+ try{
+  const loc=await getLocation();const [w,kp]=await Promise.all([fetchWeather(loc),fetchKp()]);
+  const i=nearestIndex(w.hourly.time),h=currentHeight;
+  const wind=windAt(w.hourly,h,i);
+  const get=(k)=>w.hourly[k]?.[i];
+  const gust=get("wind_gusts_10m"),temp=get("temperature_2m"),dew=get("dew_point_2m"),rh=get("relative_humidity_2m"),cloud=get("cloud_cover"),vis=get("visibility"),storm=get("thunderstorm_probability"),freeze=get("freezing_level_height");
+  const windVal=wind?.v??null;
+  paint("wind",windVal,windVal==null?"ND":fmt(windVal,1)+" km/h",windVal==null?"Donnée indisponible":fmt(windVal/3.6,2)+" m/s · "+wind.quality);
+  paint("gust",gust,Number.isFinite(gust)?fmt(gust,1)+" km/h":"ND",Number.isFinite(gust)?fmt(gust/3.6,2)+" m/s · référence modèle 10 m":"Non disponible");
+  paint("temp",temp,Number.isFinite(temp)?fmt(temp,1)+" °C":"ND","Référence modèle 2 m · pas une mesure à "+h+" m");
+  paint("dew",dew,Number.isFinite(dew)?fmt(dew,1)+" °C":"ND","Point de rosée modèle 2 m");
+  paint("cloud",cloud,Number.isFinite(cloud)?fmt(cloud,0)+" %":"ND","Couverture nuageuse modèle");
+  paint("visibility",Number.isFinite(vis)?vis/1000:null,Number.isFinite(vis)?fmt(vis/1000,1)+" km":"ND","Visibilité modèle près du sol");
+  paint("storm",storm,Number.isFinite(storm)?fmt(storm,0)+" %":"ND","Probabilité orageuse modèle");
+  // Proxy only: never a definitive icing forecast.
+  let icing=null,icingText="Données insuffisantes";
+  if(Number.isFinite(temp)&&Number.isFinite(rh)&&Number.isFinite(cloud)){
+   if(temp<=0&&rh>=90&&cloud>=60){icing=2;icingText="Potentiel élevé (proxy)"}
+   else if(temp<=3&&rh>=80&&cloud>=40){icing=1;icingText="Potentiel à surveiller (proxy)"}
+   else {icing=0;icingText="Potentiel faible selon proxy"}
+  }
+  paint("ice",icing,icing===null?"ND":icing===2?"Élevé":icing===1?"Modéré":"Faible",icingText+" · non prédictif");
+  paint("sat",null,"ND","Nombre réel non accessible via navigateur web");
+  paint("kp",kp?.Kp??null,kp?fmt(kp.Kp,2):"ND",kp?"NOAA · "+new Date(kp.time_tag).toLocaleString("fr-FR"):"Indice indisponible");
+  lastData={loc,w,kp,index:i,height:h,wind,values:{wind:windVal,gust,temp,dew,cloud,visibility:Number.isFinite(vis)?vis/1000:null,storm,ice:icing,kp:kp?.Kp}};
+  $("#updated").textContent="Actualisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  $("#heightNote").textContent=`Vent : ${wind?.quality||"profil vertical indisponible"}. Rafales : valeur modèle à 10 m (pas de profil vertical fourni). Température, point de rosée, nuages, visibilité et orage : paramètres modèle près du sol, non mesurés directement à ${h} m AGL. Hauteur AGL et altitude modèle ne sont pas interchangeables sans connaître le relief.`;
+  status("Données actualisées");updateOverall();
+ }catch(e){status("Données indisponibles");toast(e.message);$("#overallTitle").textContent="DONNÉES INDISPONIBLES";$("#overallReason").textContent=e.message+" Aucune conclusion favorable ne peut être tirée."}
+ finally{$("#refresh").disabled=false}
+}
+function openThreshold(key){
+ activeKey=key;const l=limits[key];$("#modalTitle").textContent="Seuils · "+l.label;
+ const value=lastData?.values?.[key];$("#modalCurrent").textContent="Valeur actuelle : "+(Number.isFinite(value)?value.toFixed(1)+" "+l.unit:"indisponible");
+ let html="";
+ if(l.kind==="range"){
+  html=`<div class="row"><div><label>Limite basse (${l.unit})</label><input id="fieldMin" type="number" step="0.1" value="${l.min??""}" placeholder="Non définie"></div><div><label>Limite haute (${l.unit})</label><input id="fieldMax" type="number" step="0.1" value="${l.max??""}" placeholder="Non définie"></div></div>`;
+ }else if(l.kind==="min"){
+  html=`<label>Limite basse (${l.unit})</label><input id="fieldMin" type="number" step="0.1" value="${l.min??""}" placeholder="Non définie">`;
+ }else{
+  html=`<label>Limite haute (${l.unit})</label><input id="fieldMax" type="number" step="0.1" value="${l.max??""}" placeholder="Non définie">`;
+ }
+ html+=`<label><input id="fieldEnabled" type="checkbox" ${l.enabled?"checked":""} style="width:auto;margin-right:7px">Inclure dans la synthèse générale</label><p class="small">Orange : zone de vigilance calculée automatiquement à 80 % de la limite. Pour une limite basse, vigilance dans les 20 % au-dessus de cette limite.</p>`;
+ $("#modalFields").innerHTML=html;$("#thresholdDialog").showModal();
+}
+$("#tiles").addEventListener("click",e=>{let b=e.target.closest("[data-key]");if(b)openThreshold(b.dataset.key)});
+$("#cancelModal").onclick=()=>$("#thresholdDialog").close();
+$("#saveModal").onclick=()=>{
+ const l=limits[activeKey];if($("#fieldMin"))l.min=$("#fieldMin").value===""?null:Number($("#fieldMin").value);
+ if($("#fieldMax"))l.max=$("#fieldMax").value===""?null:Number($("#fieldMax").value);
+ l.enabled=$("#fieldEnabled").checked && (l.kind==="range"?(l.min!==null||l.max!==null):l.kind==="min"?l.min!==null:l.max!==null);
+ save();$("#thresholdDialog").close();if(lastData)repaintFromLast();toast("Seuil enregistré sur cet appareil.");
+};
+function repaintFromLast(){
+ if(!lastData)return;const v=lastData.values;
+ paint("wind",v.wind,v.wind==null?"ND":fmt(v.wind,1)+" km/h",v.wind==null?"Indisponible":fmt(v.wind/3.6,2)+" m/s · profil modèle");
+ paint("gust",v.gust,Number.isFinite(v.gust)?fmt(v.gust,1)+" km/h":"ND",Number.isFinite(v.gust)?fmt(v.gust/3.6,2)+" m/s · référence 10 m":"Indisponible");
+ paint("temp",v.temp,Number.isFinite(v.temp)?fmt(v.temp,1)+" °C":"ND","Référence modèle 2 m");
+ paint("dew",v.dew,Number.isFinite(v.dew)?fmt(v.dew,1)+" °C":"ND","Point de rosée modèle 2 m");
+ paint("cloud",v.cloud,Number.isFinite(v.cloud)?fmt(v.cloud,0)+" %":"ND","Couverture nuageuse modèle");
+ paint("visibility",v.visibility,Number.isFinite(v.visibility)?fmt(v.visibility,1)+" km":"ND","Visibilité modèle");
+ paint("storm",v.storm,Number.isFinite(v.storm)?fmt(v.storm,0)+" %":"ND","Probabilité orageuse modèle");
+ paint("ice",v.ice,v.ice===null?"ND":v.ice===2?"Élevé":v.ice===1?"Modéré":"Faible","Indice simplifié");
+ paint("kp",v.kp,Number.isFinite(v.kp)?fmt(v.kp,2):"ND","NOAA");
+ updateOverall();
+}
+$("#settings").onclick=()=>{let lines=Object.entries(limits).map(([k,l])=>`${l.label} : ${l.enabled?(l.min!==null?"min "+l.min+" ":"")+(l.max!==null?"max "+l.max:""):"non surveillé"}`).join("<br>");$("#settingsSummary").innerHTML=lines;$("#settingsDialog").showModal()};
+$("#closeSettings").onclick=()=>$("#settingsDialog").close();
+$("#height").addEventListener("change",()=>{let n=Number($("#height").value);if(!Number.isFinite(n)||n<1||n>500){toast("Saisis une hauteur entre 1 et 500 m.");$("#height").value=currentHeight;return}currentHeight=n;save();refreshAll()});
+$("#locate").onclick=refreshAll;$("#refresh").onclick=refreshAll;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(lastData)refreshAll();if(timer)clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refreshAll()},15*60*1000)}else if(timer){clearInterval(timer);timer=null}});
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+if(location.protocol==="file:"){status("Mode fichier");$("#place").textContent="Installation HTTPS requise";$("#coords").textContent="Pour le GPS et les appels météo, héberger cette application en HTTPS."}
+else {refreshAll();timer=setInterval(()=>{if(!document.hidden)refreshAll()},15*60*1000)}
+</script>
+</body></html>
