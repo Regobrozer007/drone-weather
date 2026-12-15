@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Drone Weather</title>
 <style>
-:root{color-scheme:light;--navy:#245D73;--ink:#263b43;--muted:#63777a;--line:#dce5e3;--bg:#f5f7f5;--green:#16834c;--greenbg:#e8f6ee;--amber:#E58A16;--amberbg:#E58A16;--red:#C62828;--redbg:#C62828;--gray:#176B87;--graybg:#176B87}
+:root{color-scheme:light;--navy:#245D73;--ink:#263b43;--muted:#63777a;--line:#dce5e3;--bg:#f5f7f5;--green:#176B9A;--greenbg:#176B9A;--amber:#C66A08;--amberbg:#E9A13A;--red:#B51F2A;--redbg:#B51F2A;--gray:#7B858E;--graybg:#7B858E}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--navy);color:white;padding:18px max(16px,calc((100vw - 980px)/2));}
 .head{max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -26,7 +26,7 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .heightrow span{color:var(--muted);font-size:13px}
 .overall{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;border:2px solid var(--line);background:#f5f8f7}
 .drone{width:58px;height:58px;flex:none}.overall strong{display:block;font-size:18px}.overall p{margin:2px 0 0;font-size:12px;color:var(--muted)}
-.state-green{background:var(--greenbg);border-color:#9bd5b3}.state-orange{background:#E58A16;border-color:#A95E0B;color:#24180B}.state-red{background:#C62828;border-color:#8E1717;color:#fff}.state-unknown{background:#176B87;border-color:#104D63;color:#fff}.state-red p,.state-unknown p{color:#fff}.state-orange p{color:#24180B}
+.state-green{background:var(--greenbg);border-color:#0F5278;color:#fff}.state-orange{background:#E58A16;border-color:#A95E0B;color:#24180B}.state-red{background:#C62828;border-color:#8E1717;color:#fff}.state-unknown{background:var(--graybg);border-color:#626C75;color:#fff}.state-green p,.state-red p,.state-unknown p{color:#fff}.state-orange p{color:#24180B}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tile{border:2px solid var(--line);border-radius:13px;padding:12px;background:#fff;min-height:112px;text-align:left;color:inherit;cursor:pointer;position:relative}
 .tile:focus,.btn:focus,input:focus{outline:3px solid #8aabb0;outline-offset:2px}
@@ -34,7 +34,7 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .tile .value{display:block;font-size:22px;font-weight:780;line-height:1.2;margin:9px 0 3px;overflow-wrap:anywhere}
 .tile .sub{display:block;font-size:11px;color:#607487}
 .tile .edit{position:absolute;right:9px;top:8px;font-size:12px;color:#64748b}
-.tile.green{background:var(--greenbg);border-color:#9bd5b3}.tile.orange{background:#E58A16;border-color:#A95E0B;color:#24180B}.tile.red{background:#C62828;border-color:#8E1717;color:#fff}.tile.unknown{background:#176B87;border-color:#104D63;color:#fff}.tile.orange .name,.tile.orange .sub,.tile.orange .edit{color:#24180B}.tile.red .name,.tile.red .sub,.tile.red .edit,.tile.unknown .name,.tile.unknown .sub,.tile.unknown .edit{color:#fff}
+.tile.green{background:var(--greenbg);border-color:#0F5278;color:#fff}.tile.orange{background:#C66A08;border-color:#8F4B05;color:#fff}.tile.red{background:#B51F2A;border-color:#79131B;color:#fff}.tile.unknown{background:var(--graybg);border-color:#626C75;color:#fff}.tile .name,.tile .value,.tile .sub,.tile .edit{color:#fff !important}
 h2{font-size:16px;margin:0 0 11px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .notice{font-size:12px;color:#5a6e80;background:#f4f7fa;border-radius:10px;padding:10px;margin-top:12px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -44,6 +44,8 @@ h2{font-size:16px;margin:0 0 11px}.sectionhead{display:flex;justify-content:spac
 .forecast-table th{background:#eaf0ef;color:#3d5960;text-align:left;padding:9px 10px;position:sticky;top:0}
 .forecast-table td{padding:9px 10px;border-top:1px solid var(--line)}
 .forecast-table tr:nth-child(even) td{background:#f8faf8}
+.forecast-table tr.forecast-red td{background:#f9dfe1 !important;color:#641820;border-top-color:#e8aeb3}
+.forecast-table tr.forecast-red td:first-child{font-weight:800}
 .forecast-table .hour{font-weight:700}
 #missionMap{height:260px;border:1px solid var(--line);border-radius:12px;margin-top:10px;z-index:1}.location-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.location-tools input{min-width:0;width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font-size:15px}.search-results{display:grid;gap:6px;margin-top:8px}.search-results button{text-align:left;white-space:normal}.forecast-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:9px}
 footer{font-size:11px;color:#687b8c;line-height:1.5;margin:18px 3px}
@@ -102,8 +104,8 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
  <div class="small" style="margin-bottom:10px">Prévisions horaires du modèle pour les prochaines 24 heures. Faire défiler horizontalement pour voir toutes les colonnes.</div>
  <div class="forecast-wrap">
   <table class="forecast-table">
-   <thead><tr><th>Heure</th><th>Vent km/h</th><th>Vent m/s</th><th>Rafales km/h*</th><th>Temp. °C*</th><th>Rosée °C*</th><th>Nuages %*</th><th>Visibilité km*</th><th>Orage %*</th><th>Givrage indicatif*</th></tr></thead>
-   <tbody id="forecastBody"><tr><td colspan="10">Les prévisions apparaîtront après la première actualisation.</td></tr></tbody>
+   <thead><tr><th>Heure</th><th>Vent km/h</th><th>Vent m/s</th><th>Rafales km/h*</th><th>Temp. °C*</th><th>Rosée °C*</th><th>Nuages %*</th><th>Visibilité km*</th><th>Orage %*</th><th>CAPE J/kg*</th><th>Givrage indicatif*</th></tr></thead>
+   <tbody id="forecastBody"><tr><td colspan="11">Les prévisions apparaîtront après la première actualisation.</td></tr></tbody>
   </table>
  </div>
  <div class="forecast-legend"><span>* Paramètres de référence modèle près du sol (pas une mesure garantie à la hauteur AGL choisie).</span><span>Vent : profil vertical du modèle interpolé à la hauteur choisie lorsque disponible.</span></div>
@@ -245,6 +247,14 @@ async function fetchKp(){
 }
 function nearestIndex(times){const now=Date.now();let best=0,delta=Infinity;times.forEach((t,i)=>{let d=Math.abs(new Date(t).getTime()-now);if(d<delta){delta=d;best=i}});return best}
 
+function breachesLimit(key,value){
+ const l=limits[key];
+ if(!l||!l.enabled||!Number.isFinite(value))return false;
+ if(l.kind==="max"&&l.max!=null)return value>l.max;
+ if(l.kind==="min"&&l.min!=null)return value<l.min;
+ if(l.kind==="range")return (l.min!=null&&value<l.min)||(l.max!=null&&value>l.max);
+ return false;
+}
 function renderForecast(w,h){
  const body=$("#forecastBody"); const a=w.hourly; const start=nearestIndex(a.time);
  $("#forecastHeight").textContent="Hauteur sélectionnée : "+h+" m AGL";
@@ -253,7 +263,7 @@ function renderForecast(w,h){
   const i=start+n;if(i>=a.time.length)break;
   const wind=windAt(a,h,i)?.v;
   const gust=a.wind_gusts_10m?.[i],temp=a.temperature_2m?.[i],dew=a.dew_point_2m?.[i];
-  const rh=a.relative_humidity_2m?.[i],cloud=a.cloud_cover?.[i],vis=a.visibility?.[i],storm=a.thunderstorm_probability?.[i];
+  const rh=a.relative_humidity_2m?.[i],cloud=a.cloud_cover?.[i],vis=a.visibility?.[i],storm=a.thunderstorm_probability?.[i],cape=a.cape?.[i];
   let ice="ND";
   if(Number.isFinite(temp)&&Number.isFinite(rh)&&Number.isFinite(cloud)){
    if(temp<=0&&rh>=90&&cloud>=60)ice="Élevé";
@@ -262,9 +272,11 @@ function renderForecast(w,h){
   }
   const time=new Date(a.time[i]).toLocaleString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   const cell=v=>Number.isFinite(v)?fmt(v,1):"—";
-  rows.push(`<tr><td class="hour">${time}</td><td>${cell(wind)}</td><td>${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td>${cell(gust)}</td><td>${cell(temp)}</td><td>${cell(dew)}</td><td>${cell(cloud)}</td><td>${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td>${ice}</td></tr>`);
+  const iceValue=ice==="Élevé"?2:ice==="Modéré"?1:ice==="Faible"?0:null;
+  const blocked=breachesLimit("wind",wind)||breachesLimit("gust",gust)||breachesLimit("temp",temp)||breachesLimit("dew",dew)||breachesLimit("cloud",cloud)||breachesLimit("visibility",Number.isFinite(vis)?vis/1000:null)||breachesLimit("storm",cape)||breachesLimit("ice",iceValue);
+  rows.push(`<tr class="${blocked?"forecast-red":""}" title="${blocked?"Au moins un seuil configuré est dépassé":"Aucun seuil configuré n'est dépassé parmi les données disponibles"}"><td class="hour">${time}</td><td>${cell(wind)}</td><td>${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td>${cell(gust)}</td><td>${cell(temp)}</td><td>${cell(dew)}</td><td>${cell(cloud)}</td><td>${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td>${cell(cape)}</td><td>${ice}</td></tr>`);
  }
- body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="10">Prévisions horaires indisponibles.</td></tr>';
+ body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="11">Prévisions horaires indisponibles.</td></tr>';
 }
 
 async function refreshAll(){
