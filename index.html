@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Drone Weather</title>
 <style>
-:root{color-scheme:light;--navy:#31576a;--ink:#263b43;--muted:#63777a;--line:#dce5e3;--bg:#f5f7f5;--green:#16834c;--greenbg:#e8f6ee;--amber:#bd6a2c;--amberbg:#fff0df;--red:#b94a43;--redbg:#fcebe8;--gray:#64748b;--graybg:#edf1f5}
+:root{color-scheme:light;--navy:#3f6875;--ink:#263b43;--muted:#63777a;--line:#dce5e3;--bg:#f5f7f5;--green:#16834c;--greenbg:#e8f6ee;--amber:#c87935;--amberbg:#fff0df;--red:#c65345;--redbg:#fcebe8;--gray:#64748b;--graybg:#edf1f5}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--navy);color:white;padding:18px max(16px,calc((100vw - 980px)/2));}
 .head{max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -315,8 +315,9 @@ function openThreshold(key){
 $("#tiles").addEventListener("click",e=>{let b=e.target.closest("[data-key]");if(b)openThreshold(b.dataset.key)});
 $("#cancelModal").onclick=()=>$("#thresholdDialog").close();
 $("#saveModal").onclick=()=>{
- const l=limits[activeKey];if($("#fieldMin"))l.min=$("#fieldMin").value===""?null:Number($("#fieldMin").value);
- if($("#fieldMax"))l.max=$("#fieldMax").value===""?null:Number($("#fieldMax").value);
+ const l=limits[activeKey];
+ const readThreshold=id=>{const el=$(id);if(!el)return null;const raw=el.value.trim().replace(',', '.');if(raw==='')return null;const n=Number(raw);if(!Number.isFinite(n)){toast('Valeur invalide. Exemple de température minimale : -10.');el.focus();throw new Error('invalid-threshold')}return n;};
+ try{if($("#fieldMin"))l.min=readThreshold("#fieldMin");if($("#fieldMax"))l.max=readThreshold("#fieldMax");}catch(e){return;}
  l.enabled=$("#fieldEnabled").checked && (l.kind==="range"?(l.min!==null||l.max!==null):l.kind==="min"?l.min!==null:l.max!==null);
  save();$("#thresholdDialog").close();if(lastData)repaintFromLast();toast("Seuil enregistré sur cet appareil.");
 };
