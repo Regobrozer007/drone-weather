@@ -22,8 +22,21 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .location{font-weight:700;font-size:16px;margin-top:3px}.coords,.small{font-size:12px;color:var(--muted)}
 .btn{border:1px solid #c8d4de;background:white;color:var(--ink);border-radius:10px;padding:9px 12px;font-weight:650;cursor:pointer}
 .btn.primary{background:var(--navy);color:white;border-color:var(--navy)}
-.heightrow{display:flex;align-items:center;gap:12px;margin-top:10px}.heightrow input{width:112px;font-size:23px;font-weight:750;border:1px solid var(--line);border-radius:10px;padding:7px 9px;color:var(--ink)}
-.heightrow span{color:var(--muted);font-size:13px}
+.height-control{margin-top:18px;padding:12px 12px 8px;background:#f4f7f8;border:1px solid var(--line);border-radius:13px}
+.height-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.height-value{font-size:25px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.height-value small{font-size:13px;font-weight:600;color:var(--muted)}
+.height-max-row{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:9px;font-size:12px;color:var(--muted)}
+.height-max-row input{width:76px;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:700}
+.height-slider-wrap{position:relative;padding:28px 8px 8px;margin:0 2px}
+.height-drone{position:absolute;top:0;left:8px;width:34px;height:27px;transform:translateX(-50%);color:var(--scale-color,#176B9A);pointer-events:none;filter:drop-shadow(0 2px 1px #10263d30)}
+#height{--scale-color:#176B9A;display:block;width:100%;height:28px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;touch-action:pan-y;cursor:pointer}
+#height::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:var(--scale-color,#176B9A)}
+#height::-moz-range-track{height:8px;border-radius:99px;background:var(--scale-color,#176B9A)}
+#height::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid var(--scale-color,#176B9A);box-shadow:0 1px 5px #10263d55}
+#height::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:#fff;border:3px solid var(--scale-color,#176B9A);box-shadow:0 1px 5px #10263d55}
+.height-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:2px}
+.height-help{font-size:12px;color:var(--muted);margin-top:7px}
 .overall{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;border:2px solid var(--line);background:#f5f8f7}
 .drone{width:58px;height:58px;flex:none}.overall strong{display:block;font-size:18px}.overall p{margin:2px 0 0;font-size:12px;color:var(--muted)}
 .state-blue{background:var(--bluebg);border-color:#0F5278;color:#fff}.state-orange{background:#E58A16;border-color:#A95E0B;color:#24180B}.state-red{background:#C62828;border-color:#8E1717;color:#fff}.state-unknown{background:var(--graybg);border-color:#626C75;color:#fff}.state-blue p,.state-red p,.state-unknown p{color:#fff}.state-orange p{color:#24180B}
@@ -72,8 +85,16 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
   <div id="missionMap" aria-label="Carte de sélection du lieu de mission"></div>
   <div class="actions"><button class="btn primary" id="applyManual" disabled>Utiliser ce lieu</button></div>
  </div>
- <div class="heightrow"><input id="height" type="number" min="1" max="500" step="1" value="50" aria-label="Hauteur du drone en mètres"><span>mètres au-dessus du sol (AGL)<br><b>Hauteur sélectionnée</b></span></div>
- <div class="small" style="margin-top:5px">La météo sera recalculée lorsque tu modifies la hauteur.</div>
+ <div class="height-control">
+  <div class="height-top"><label for="height" style="font-weight:700">Hauteur du drone · AGL</label><div class="height-value"><span id="heightValue">50</span> <small>mètres</small></div></div>
+  <div class="height-max-row"><label for="heightMax">Échelle de 0 à</label><input id="heightMax" type="number" min="1" max="500" step="1" value="500" inputmode="numeric" aria-label="Hauteur maximale de l'échelle en mètres"><span>m</span></div>
+  <div class="height-slider-wrap">
+   <svg class="height-drone" id="heightDrone" viewBox="0 0 100 70" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M50 35L18 13M50 35L82 13M50 35L18 57M50 35L82 57"/><path d="M38 35h24"/><ellipse cx="14" cy="11" rx="12" ry="5"/><ellipse cx="86" cy="11" rx="12" ry="5"/><ellipse cx="14" cy="59" rx="12" ry="5"/><ellipse cx="86" cy="59" rx="12" ry="5"/></g><rect x="39" y="24" width="22" height="22" rx="6" fill="currentColor"/></svg>
+   <input id="height" type="range" min="0" max="500" step="1" value="50" aria-label="Déplacer le drone pour modifier sa hauteur, de 0 à 500 mètres">
+  </div>
+  <div class="height-scale"><span>0 m</span><span id="heightMidLabel">250 m</span><span id="heightMaxLabel">500 m</span></div>
+  <div class="height-help">Déplace le drone pour régler la hauteur. La couleur de l'échelle reprend le niveau météo le plus défavorable à cette hauteur.</div>
+ </div>
 </section>
 <section class="panel">
  <div class="sectionhead"><h2>Synthèse des conditions</h2><span class="small" id="updated">Pas encore actualisé</span></div>
@@ -142,12 +163,18 @@ limits={...defaults,...limits};
 // These two fields are informational by design: a valid value is always blue.
 limits.dew={...defaults.dew,...limits.dew,informational:true,enabled:false};
 limits.cloud={...defaults.cloud,...limits.cloud,informational:true,enabled:false};
-let lastData=null, currentHeight=Number(localStorage.getItem("dw_height")||50), timer=null, activeKey=null;
+let lastData=null, currentHeight=Number(localStorage.getItem("dw_height")||50), currentHeightMax=Number(localStorage.getItem("dw_height_max")||500), timer=null, activeKey=null;
 let savedLocation=JSON.parse(localStorage.getItem("dw_location")||"null");
 let locationMode=localStorage.getItem("dw_location_mode")||"gps";
 let pendingLocation=null,map=null,mapMarker=null;
+$("#height").max=currentHeightMax;$("#heightMax").value=currentHeightMax;
+if(!Number.isFinite(currentHeight)||currentHeight<0)currentHeight=50;
+if(currentHeight>currentHeightMax)currentHeight=currentHeightMax;
 $("#height").value=currentHeight;
-function save(){localStorage.setItem("dw_limits",JSON.stringify(limits));localStorage.setItem("dw_height",String(currentHeight))}
+function syncHeightSlider(){const input=$("#height"),min=Number(input.min),max=Number(input.max),val=Number(input.value),pct=max>min?(val-min)/(max-min):0;$("#heightValue").textContent=String(val);const wrap=input.parentElement;const usable=Math.max(0,input.clientWidth-22);$("#heightDrone").style.left=(11+usable*pct)+"px";$("#heightDrone").style.color=getComputedStyle(input).getPropertyValue("--scale-color").trim()||"#176B9A";$("#heightMidLabel").textContent=Math.round(max/2)+" m";$("#heightMaxLabel").textContent=max+" m";}
+function setScaleState(state){const colors={blue:"#176B9A",orange:"#C66A08",red:"#B51F2A",unknown:"#7B858E"};$("#height").style.setProperty("--scale-color",colors[state]||colors.unknown);$("#heightDrone").style.color=colors[state]||colors.unknown;}
+syncHeightSlider();window.addEventListener("resize",syncHeightSlider);
+function save(){localStorage.setItem("dw_limits",JSON.stringify(limits));localStorage.setItem("dw_height",String(currentHeight));localStorage.setItem("dw_height_max",String(currentHeightMax))}
 function toast(s){let t=$("#toast");t.textContent=s;t.style.display="block";setTimeout(()=>t.style.display="none",2600)}
 function status(s){$("#appStatus").textContent=s}
 function fmt(v,d=1){return Number.isFinite(v)?Number(v).toFixed(d):"—"}
@@ -187,6 +214,7 @@ function updateOverall(){
  if(!checked.length||states.includes("unknown")){state="unknown";reason="Seuils non définis ou données indisponibles pour au moins un paramètre surveillé."}
  else if(states.includes("red")){state="red";reason="Au moins une limite configurée est dépassée."}
  else if(states.includes("orange")){state="orange";reason="Au moins un paramètre approche de sa limite."}
+ setScaleState(state);
  const box=$("#overall");box.className="overall state-"+state;
  $("#overallTitle").textContent=state==="blue"?"SEUILS CONFIGURÉS RESPECTÉS":state==="orange"?"VIGILANCE REQUISE":state==="red"?"LIMITE DÉPASSÉE":"ÉVALUATION INDISPONIBLE";
  $("#overallReason").textContent=reason;
@@ -393,7 +421,9 @@ function repaintFromLast(){
 }
 $("#settings").onclick=()=>{let lines=Object.entries(limits).map(([k,l])=>`${l.label} : ${l.enabled?(l.min!==null?"min "+l.min+" ":"")+(l.max!==null?"max "+l.max:""):"non surveillé"}`).join("<br>");$("#settingsSummary").innerHTML=lines;$("#settingsDialog").showModal()};
 $("#closeSettings").onclick=()=>$("#settingsDialog").close();
-$("#height").addEventListener("change",()=>{let n=Number($("#height").value);if(!Number.isFinite(n)||n<1||n>500){toast("Saisis une hauteur entre 1 et 500 m.");$("#height").value=currentHeight;return}currentHeight=n;save();refreshAll()});
+$("#height").addEventListener("input",syncHeightSlider);
+$("#height").addEventListener("change",()=>{let n=Number($("#height").value);if(!Number.isFinite(n)||n<0||n>currentHeightMax){$("#height").value=currentHeight;syncHeightSlider();return}currentHeight=n;save();syncHeightSlider();refreshAll()});
+$("#heightMax").addEventListener("change",()=>{let n=Number($("#heightMax").value);if(!Number.isInteger(n)||n<1||n>500){toast("Choisis une hauteur maximale entre 1 et 500 m.");$("#heightMax").value=currentHeightMax;return}currentHeightMax=n;$("#height").max=n;if(currentHeight>n){currentHeight=n;$("#height").value=n}save();syncHeightSlider();refreshAll()});
 $("#locate").onclick=()=>{locationMode="gps";localStorage.setItem("dw_location_mode","gps");refreshAll()};
 $("#chooseGps").onclick=()=>{locationMode="gps";localStorage.setItem("dw_location_mode","gps");$("#manualLocation").hidden=true;refreshAll()};
 $("#chooseManual").onclick=showManualLocation;
