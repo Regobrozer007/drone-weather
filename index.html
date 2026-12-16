@@ -93,7 +93,7 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
   <button class="tile unknown" data-key="visibility"><span class="name">Visibilité</span><span class="value">—</span><span class="sub">km</span><span class="edit">⚙</span></button>
   <button class="tile unknown" data-key="storm"><span class="name">Orage · CAPE</span><span class="value">—</span><span class="sub">Énergie convective · J/kg</span><span class="edit">⚙</span></button>
   <button class="tile unknown" data-key="ice"><span class="name">Risque de givrage</span><span class="value">—</span><span class="sub">Indice indicatif</span><span class="edit">⚙</span></button>
-  <button class="tile unknown" data-key="sat"><span class="name">Satellites GNSS</span><span class="value">ND</span><span class="sub">Non exposé par le navigateur</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="precip"><span class="name">Risque de précipitations</span><span class="value">—</span><span class="sub">Pluie / neige · probabilité</span></button>
   <button class="tile unknown" data-key="kp"><span class="name">Indice Kp</span><span class="value">—</span><span class="sub">NOAA · indice géomagnétique</span><span class="edit">⚙</span></button>
  </div>
  <div class="notice" id="heightNote">Les valeurs affichées à une hauteur sélectionnée sont limitées par les niveaux réellement fournis par le modèle. Les paramètres sans profil vertical resteront explicitement identifiés comme des valeurs de référence près du sol.</div>
@@ -104,8 +104,8 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
  <div class="small" style="margin-bottom:10px">Prévisions horaires du modèle pour les prochaines 24 heures. Faire défiler horizontalement pour voir toutes les colonnes.</div>
  <div class="forecast-wrap">
   <table class="forecast-table">
-   <thead><tr><th>Heure</th><th>Vent km/h</th><th>Vent m/s</th><th>Rafales km/h*</th><th>Temp. °C*</th><th>Rosée °C*</th><th>Nuages %*</th><th>Visibilité km*</th><th>Orage %*</th><th>CAPE J/kg*</th><th>Givrage indicatif*</th></tr></thead>
-   <tbody id="forecastBody"><tr><td colspan="11">Les prévisions apparaîtront après la première actualisation.</td></tr></tbody>
+   <thead><tr><th>Heure</th><th>Vent km/h</th><th>Vent m/s</th><th>Rafales km/h*</th><th>Temp. °C*</th><th>Rosée °C*</th><th>Nuages %*</th><th>Visibilité km*</th><th>Orage %*</th><th>CAPE J/kg*</th><th>Givrage indicatif*</th><th>Précipitations*</th></tr></thead>
+   <tbody id="forecastBody"><tr><td colspan="12">Les prévisions apparaîtront après la première actualisation.</td></tr></tbody>
   </table>
  </div>
  <div class="forecast-legend"><span>* Paramètres de référence modèle près du sol (pas une mesure garantie à la hauteur AGL choisie).</span><span>Vent : profil vertical du modèle interpolé à la hauteur choisie lorsque disponible.</span></div>
@@ -118,7 +118,7 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
 <footer>Drone Weather · Prototype. Actualisation automatique toutes les 15 minutes lorsque la page est active. L'actualisation en arrière-plan n'est pas garantie par les navigateurs mobiles. Pour utiliser le GPS, ouvrir l'application via HTTPS et autoriser la localisation.</footer>
 </main>
 <dialog id="thresholdDialog"><div class="modal"><h2 id="modalTitle">Réglage</h2><div class="small" id="modalCurrent"></div><div id="modalFields"></div><div class="buttons"><button class="btn" id="cancelModal">Annuler</button><button class="btn primary" id="saveModal">Enregistrer</button></div></div></dialog>
-<dialog id="settingsDialog"><div class="modal"><h2>Seuils & réglages</h2><p class="small">Les limites sont enregistrées sur cet appareil. Les seuils orange sont calculés automatiquement à 80 % de la limite haute ou de la limite basse selon le paramètre.</p><div id="settingsSummary" class="small"></div><div class="buttons"><button class="btn primary" id="closeSettings">Fermer</button></div></div></dialog>
+<dialog id="settingsDialog"><div class="modal"><h2>Seuils & réglages</h2><p class="small">Les limites sont enregistrées sur cet appareil. La vigilance orange commence à 90 % de la limite haute ou dans les 10 % au-dessus de la limite basse.</p><div id="settingsSummary" class="small"></div><div class="buttons"><button class="btn primary" id="closeSettings">Fermer</button></div></div></dialog>
 <div id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -127,18 +127,21 @@ const defaults={
  wind:{label:"Vent",unit:"km/h",max:50,enabled:true,kind:"max"},
  gust:{label:"Rafales",unit:"km/h",max:60,enabled:true,kind:"max"},
  temp:{label:"Température",unit:"°C",min:null,max:null,enabled:false,kind:"range"},
- dew:{label:"Point de rosée",unit:"°C",min:null,max:null,enabled:false,kind:"range"},
- cloud:{label:"Couverture nuageuse",unit:"%",max:null,enabled:false,kind:"max"},
+ dew:{label:"Point de rosée",unit:"°C",min:null,max:null,enabled:false,kind:"range",informational:true},
+ cloud:{label:"Couverture nuageuse",unit:"%",max:null,enabled:false,kind:"max",informational:true},
  visibility:{label:"Visibilité",unit:"km",min:null,enabled:false,kind:"min"},
  storm:{label:"CAPE / potentiel orageux",unit:"J/kg",max:null,enabled:false,kind:"max"},
  ice:{label:"Risque de givrage",unit:"niveau",max:null,enabled:false,kind:"max"},
- sat:{label:"Satellites GNSS",unit:"",min:null,enabled:false,kind:"min"},
+ precip:{label:"Risque de précipitations",unit:"",enabled:false,kind:"category"},
  kp:{label:"Indice Kp",unit:"",max:null,enabled:false,kind:"max"}
 };
 let limits=JSON.parse(localStorage.getItem("dw_limits")||"null")||defaults;
 // Older versions used the storm tile for thunderstorm probability (%). Do not reinterpret that threshold as CAPE (J/kg).
 if(limits.storm && limits.storm.unit==="%") limits.storm={...defaults.storm,enabled:false};
 limits={...defaults,...limits};
+// These two fields are informational by design: a valid value is always blue.
+limits.dew={...defaults.dew,...limits.dew,informational:true,enabled:false};
+limits.cloud={...defaults.cloud,...limits.cloud,informational:true,enabled:false};
 let lastData=null, currentHeight=Number(localStorage.getItem("dw_height")||50), timer=null, activeKey=null;
 let savedLocation=JSON.parse(localStorage.getItem("dw_location")||"null");
 let locationMode=localStorage.getItem("dw_location_mode")||"gps";
@@ -159,12 +162,14 @@ function windAt(arrays,h,i){
  return null;
 }
 function classify(key,value){
- const l=limits[key]; if(!Number.isFinite(value)||!l||!l.enabled)return "unknown";
- if(l.kind==="max"&&l.max!=null){if(value>l.max)return "red";if(value>=l.max*.8)return "orange";return "blue"}
- if(l.kind==="min"&&l.min!=null){if(value<l.min)return "red";if(value<=l.min*1.2)return "orange";return "blue"}
+ const l=limits[key]; if(!Number.isFinite(value)||!l)return "unknown";
+ if(l.informational)return "blue";
+ if(!l.enabled)return "unknown";
+ if(l.kind==="max"&&l.max!=null){if(value>l.max)return "red";if(value>=l.max*.9)return "orange";return "blue"}
+ if(l.kind==="min"&&l.min!=null){if(value<l.min)return "red";if(value<=l.min*1.1)return "orange";return "blue"}
  if(l.kind==="range"&&(l.min!=null||l.max!=null)){
   if(l.min!=null&&value<l.min||l.max!=null&&value>l.max)return "red";
-  if(l.min!=null&&value<l.min+(Math.abs(l.min)*.2||1)||l.max!=null&&value>l.max*.8)return "orange";
+  if(l.min!=null&&value<l.min+(Math.abs(l.min)*.1||0.5)||l.max!=null&&value>l.max*.9)return "orange";
   return "blue";
  }
  return "unknown";
@@ -176,7 +181,7 @@ function paint(key,value,main,sub){
  el.querySelector(".sub").textContent=sub;
 }
 function updateOverall(){
- const checked=Object.keys(limits).filter(k=>limits[k].enabled);
+ const checked=Object.keys(limits).filter(k=>limits[k].enabled||limits[k].informational||k==="ice"||k==="precip");
  const states=checked.map(k=>document.querySelector(`[data-key="${k}"]`)?.classList.contains("red")?"red":document.querySelector(`[data-key="${k}"]`)?.classList.contains("orange")?"orange":document.querySelector(`[data-key="${k}"]`)?.classList.contains("blue")?"blue":"unknown");
  let state="blue",reason="Tous les paramètres configurés sont dans leurs seuils.";
  if(!checked.length||states.includes("unknown")){state="unknown";reason="Seuils non définis ou données indisponibles pour au moins un paramètre surveillé."}
@@ -234,7 +239,7 @@ async function searchPlaces(){
 }
 
 async function fetchWeather(loc){
- const hourly="temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,wind_gusts_10m,thunderstorm_probability,cape,freezing_level_height,wind_speed_10m,wind_speed_20m,wind_speed_30m,wind_speed_40m,wind_speed_50m,wind_speed_70m,wind_speed_80m,wind_speed_100m,wind_speed_120m";
+ const hourly="temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,precipitation_probability,precipitation,rain,snowfall,wind_gusts_10m,thunderstorm_probability,cape,freezing_level_height,wind_speed_10m,wind_speed_20m,wind_speed_30m,wind_speed_40m,wind_speed_50m,wind_speed_70m,wind_speed_80m,wind_speed_100m,wind_speed_120m";
  const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=${hourly}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,wind_speed_10m,wind_gusts_10m&forecast_days=2&wind_speed_unit=kmh&timezone=auto`;
  const r=await fetch(url);if(!r.ok)throw Error("Service météo indisponible ("+r.status+")");return await r.json();
 }
@@ -255,6 +260,25 @@ function breachesLimit(key,value){
  if(l.kind==="range")return (l.min!=null&&value<l.min)||(l.max!=null&&value>l.max);
  return false;
 }
+function dewPointState(temperature,dewPoint){
+ if(!Number.isFinite(temperature)||!Number.isFinite(dewPoint))return "unknown";
+ const gap=temperature-dewPoint;
+ if(gap<=0)return "red";
+ if(gap<=1)return "orange";
+ return "blue";
+}
+
+function precipitationRisk(probability,snowfall,iceValue){
+ if(!Number.isFinite(probability)&&!Number.isFinite(snowfall))return {level:null,label:"Indisponible",state:"unknown",red:false};
+ const snow=Number.isFinite(snowfall)&&snowfall>0;
+ const medium=Number.isFinite(probability)&&probability>=30;
+ const icingMedium=Number.isFinite(iceValue)&&iceValue>=1;
+ if(snow)return {level:2,label:"Neige",state:"red",red:true};
+ if(medium&&icingMedium)return {level:2,label:"Modéré/fort",state:"red",red:true};
+ if(medium)return {level:1,label:"Moyen",state:"orange",red:false};
+ return {level:0,label:"Faible",state:"blue",red:false};
+}
+
 function renderForecast(w,h){
  const body=$("#forecastBody"); const a=w.hourly; const start=nearestIndex(a.time);
  $("#forecastHeight").textContent="Hauteur sélectionnée : "+h+" m AGL";
@@ -263,7 +287,7 @@ function renderForecast(w,h){
   const i=start+n;if(i>=a.time.length)break;
   const wind=windAt(a,h,i)?.v;
   const gust=a.wind_gusts_10m?.[i],temp=a.temperature_2m?.[i],dew=a.dew_point_2m?.[i];
-  const rh=a.relative_humidity_2m?.[i],cloud=a.cloud_cover?.[i],vis=a.visibility?.[i],storm=a.thunderstorm_probability?.[i],cape=a.cape?.[i];
+  const rh=a.relative_humidity_2m?.[i],cloud=a.cloud_cover?.[i],vis=a.visibility?.[i],storm=a.thunderstorm_probability?.[i],cape=a.cape?.[i],precipProb=a.precipitation_probability?.[i],snowfall=a.snowfall?.[i];
   let ice="ND";
   if(Number.isFinite(temp)&&Number.isFinite(rh)&&Number.isFinite(cloud)){
    if(temp<=0&&rh>=90&&cloud>=60)ice="Élevé";
@@ -273,19 +297,20 @@ function renderForecast(w,h){
   const time=new Date(a.time[i]).toLocaleString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   const cell=v=>Number.isFinite(v)?fmt(v,1):"—";
   const iceValue=ice==="Élevé"?2:ice==="Modéré"?1:ice==="Faible"?0:null;
+  const precip=precipitationRisk(precipProb,snowfall,iceValue);
   const blocked=[
    breachesLimit("wind",wind),
    breachesLimit("gust",gust),
    breachesLimit("temp",temp),
-   breachesLimit("dew",dew),
-   breachesLimit("cloud",cloud),
    breachesLimit("visibility",Number.isFinite(vis)?vis/1000:null),
    breachesLimit("storm",cape),
-   breachesLimit("ice",iceValue)
+   dewPointState(temp,dew)==="red",
+   iceValue===2,
+   precip.red
   ].some(Boolean);
-  rows.push(`<tr class="${blocked?"forecast-red":""}" data-flight-limit="${blocked?"exceeded":"within-configured-limits"}" title="${blocked?"Au moins un seuil configuré est dépassé":"Aucun seuil configuré n'est dépassé parmi les données disponibles"}"><td class="hour">${time}</td><td>${cell(wind)}</td><td>${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td>${cell(gust)}</td><td>${cell(temp)}</td><td>${cell(dew)}</td><td>${cell(cloud)}</td><td>${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td>${cell(cape)}</td><td>${ice}</td></tr>`);
+  rows.push(`<tr class="${blocked?"forecast-red":""}" data-flight-limit="${blocked?"exceeded":"within-configured-limits"}" title="${blocked?"Au moins un seuil configuré est dépassé":"Aucun seuil configuré n'est dépassé parmi les données disponibles"}"><td class="hour">${time}</td><td>${cell(wind)}</td><td>${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td>${cell(gust)}</td><td>${cell(temp)}</td><td>${cell(dew)}</td><td>${cell(cloud)}</td><td>${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td>${cell(cape)}</td><td>${ice}</td><td>${precip.label}</td></tr>`);
  }
- body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="11">Prévisions horaires indisponibles.</td></tr>';
+ body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="12">Prévisions horaires indisponibles.</td></tr>';
 }
 
 async function refreshAll(){
@@ -300,8 +325,9 @@ async function refreshAll(){
   paint("wind",windVal,windVal==null?"ND":fmt(windVal,1)+" km/h",windVal==null?"Donnée indisponible":fmt(windVal/3.6,2)+" m/s · "+wind.quality);
   paint("gust",gust,Number.isFinite(gust)?fmt(gust,1)+" km/h":"ND",Number.isFinite(gust)?fmt(gust/3.6,2)+" m/s · référence modèle 10 m":"Non disponible");
   paint("temp",temp,Number.isFinite(temp)?fmt(temp,1)+" °C":"ND","Référence modèle 2 m · pas une mesure à "+h+" m");
-  paint("dew",dew,Number.isFinite(dew)?fmt(dew,1)+" °C":"ND","Point de rosée modèle 2 m");
-  paint("cloud",cloud,Number.isFinite(cloud)?fmt(cloud,0)+" %":"ND","Couverture nuageuse modèle");
+  paint("dew",dew,Number.isFinite(dew)?fmt(dew,1)+" °C":"ND","Point de rosée modèle 2 m · informatif");
+  const dewTile=document.querySelector(`[data-key="dew"]`);if(dewTile)dewTile.className="tile "+dewPointState(temp,dew);
+  paint("cloud",cloud,Number.isFinite(cloud)?fmt(cloud,0)+" %":"ND","Couverture nuageuse modèle · informatif");
   paint("visibility",Number.isFinite(vis)?vis/1000:null,Number.isFinite(vis)?fmt(vis/1000,1)+" km":"ND","Visibilité modèle près du sol");
   paint("storm",cape,Number.isFinite(cape)?fmt(cape,0)+" J/kg":"ND","CAPE · probabilité orageuse : "+(Number.isFinite(storm)?fmt(storm,0)+" %":"ND"));
   // Proxy only: never a definitive icing forecast.
@@ -312,9 +338,13 @@ async function refreshAll(){
    else {icing=0;icingText="Potentiel faible selon proxy"}
   }
   paint("ice",icing,icing===null?"ND":icing===2?"Élevé":icing===1?"Modéré":"Faible",icingText+" · non prédictif");
-  paint("sat",null,"ND","Nombre réel non accessible via navigateur web");
+  const iceTile=document.querySelector(`[data-key="ice"]`);if(iceTile)iceTile.className="tile "+(icing===null?"unknown":icing===2?"red":icing===1?"orange":"blue");
+  const precipNow=precipitationRisk(get("precipitation_probability"),get("snowfall"),icing);
+  paint("precip",precipNow.level,precipNow.label,Number.isFinite(get("precipitation_probability"))?"Probabilité : "+fmt(get("precipitation_probability"),0)+" % · neige : "+(Number.isFinite(get("snowfall"))?fmt(get("snowfall"),1)+" cm":"ND"):"Risque indisponible");
+  const precipTile=document.querySelector(`[data-key="precip"]`);if(precipTile)precipTile.className="tile "+precipNow.state;
+  
   paint("kp",kp?.Kp??null,kp?fmt(kp.Kp,2):"ND",kp?"NOAA · "+new Date(kp.time_tag).toLocaleString("fr-FR"):"Indice indisponible");
-  lastData={loc,w,kp,index:i,height:h,wind,values:{wind:windVal,gust,temp,dew,cloud,visibility:Number.isFinite(vis)?vis/1000:null,storm,cape,ice:icing,kp:kp?.Kp}};
+  lastData={loc,w,kp,index:i,height:h,wind,values:{wind:windVal,gust,temp,dew,cloud,visibility:Number.isFinite(vis)?vis/1000:null,storm,cape,ice:icing,precip:precipNow.level,kp:kp?.Kp}};
   renderForecast(w,h);
   $("#updated").textContent="Actualisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
   $("#heightNote").textContent=`Vent : ${wind?.quality||"profil vertical indisponible"}. Rafales : valeur modèle à 10 m (pas de profil vertical fourni). Température, point de rosée, nuages, visibilité et orage : paramètres modèle près du sol, non mesurés directement à ${h} m AGL. Hauteur AGL et altitude modèle ne sont pas interchangeables sans connaître le relief.`;
@@ -323,7 +353,7 @@ async function refreshAll(){
  finally{$("#refresh").disabled=false}
 }
 function openThreshold(key){
- activeKey=key;const l=limits[key];$("#modalTitle").textContent="Seuils · "+l.label;
+ activeKey=key;const l=limits[key];if(l?.informational||key==="precip")return;$("#modalTitle").textContent="Seuils · "+l.label;
  const value=lastData?.values?.[key];$("#modalCurrent").textContent="Valeur actuelle : "+(Number.isFinite(value)?value.toFixed(1)+" "+l.unit:"indisponible");
  let html="";
  if(l.kind==="range"){
@@ -333,7 +363,7 @@ function openThreshold(key){
  }else{
   html=`<label>Limite haute (${l.unit})</label><input id="fieldMax" type="number" step="0.1" value="${l.max??""}" placeholder="Non définie">`;
  }
- html+=`<label><input id="fieldEnabled" type="checkbox" ${l.enabled?"checked":""} style="width:auto;margin-right:7px">Inclure dans la synthèse générale</label><p class="small">Orange : zone de vigilance calculée automatiquement à 80 % de la limite. Pour une limite basse, vigilance dans les 20 % au-dessus de cette limite.</p>`;
+ html+=`<label><input id="fieldEnabled" type="checkbox" ${l.enabled?"checked":""} style="width:auto;margin-right:7px">Inclure dans la synthèse générale</label><p class="small">Orange : zone de vigilance calculée automatiquement à 90 % de la limite. Pour une limite basse, vigilance dans les 10 % au-dessus de cette limite.</p>`;
  $("#modalFields").innerHTML=html;const minusButton=$("#toggleMinusTemp");if(minusButton)minusButton.onclick=()=>{const f=$("#fieldMin");const v=f.value.trim();if(v.startsWith("-"))f.value=v.slice(1);else f.value="-"+v;f.focus();};$("#thresholdDialog").showModal();
 }
 $("#tiles").addEventListener("click",e=>{let b=e.target.closest("[data-key]");if(b)openThreshold(b.dataset.key)});
@@ -351,10 +381,13 @@ function repaintFromLast(){
  paint("gust",v.gust,Number.isFinite(v.gust)?fmt(v.gust,1)+" km/h":"ND",Number.isFinite(v.gust)?fmt(v.gust/3.6,2)+" m/s · référence 10 m":"Indisponible");
  paint("temp",v.temp,Number.isFinite(v.temp)?fmt(v.temp,1)+" °C":"ND","Référence modèle 2 m");
  paint("dew",v.dew,Number.isFinite(v.dew)?fmt(v.dew,1)+" °C":"ND","Point de rosée modèle 2 m");
+ const dewTile=document.querySelector(`[data-key="dew"]`);if(dewTile)dewTile.className="tile "+dewPointState(v.temp,v.dew);
  paint("cloud",v.cloud,Number.isFinite(v.cloud)?fmt(v.cloud,0)+" %":"ND","Couverture nuageuse modèle");
  paint("visibility",v.visibility,Number.isFinite(v.visibility)?fmt(v.visibility,1)+" km":"ND","Visibilité modèle");
  paint("storm",v.cape,Number.isFinite(v.cape)?fmt(v.cape,0)+" J/kg":"ND","CAPE · probabilité orageuse : "+(Number.isFinite(v.storm)?fmt(v.storm,0)+" %":"ND"));
- paint("ice",v.ice,v.ice===null?"ND":v.ice===2?"Élevé":v.ice===1?"Modéré":"Faible","Indice simplifié");
+ paint("ice",v.ice,v.ice===null?"ND":v.ice===2?"Élevé":v.ice===1?"Modéré":"Faible","Bleu faible · orange modéré · rouge fort");
+ const it=document.querySelector(`[data-key="ice"]`);if(it)it.className="tile "+(v.ice===null?"unknown":v.ice===2?"red":v.ice===1?"orange":"blue");
+ const pt=document.querySelector(`[data-key="precip"]`);if(pt){pt.className="tile "+(v.precip===null?"unknown":v.precip===2?"red":v.precip===1?"orange":"blue");pt.querySelector(".value").textContent=v.precip===null?"ND":v.precip===2?"Risque élevé":v.precip===1?"Moyen":"Faible";}
  paint("kp",v.kp,Number.isFinite(v.kp)?fmt(v.kp,2):"ND","NOAA");
  updateOverall();
 }
