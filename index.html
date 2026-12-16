@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Drone Weather</title>
 <style>
-:root{color-scheme:light;--navy:#245D73;--ink:#263b43;--muted:#63777a;--line:#dce5e3;--bg:#f5f7f5;--green:#176B9A;--greenbg:#176B9A;--amber:#C66A08;--amberbg:#E9A13A;--red:#B51F2A;--redbg:#B51F2A;--gray:#7B858E;--graybg:#7B858E}
+:root{color-scheme:light;--navy:#245D73;--ink:#263b43;--muted:#63777a;--line:#dce5e3;--bg:#f5f7f5;--blue:#176B9A;--bluebg:#176B9A;--amber:#C66A08;--amberbg:#E9A13A;--red:#B51F2A;--redbg:#B51F2A;--gray:#7B858E;--graybg:#7B858E}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--navy);color:white;padding:18px max(16px,calc((100vw - 980px)/2));}
 .head{max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -26,7 +26,7 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .heightrow span{color:var(--muted);font-size:13px}
 .overall{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;border:2px solid var(--line);background:#f5f8f7}
 .drone{width:58px;height:58px;flex:none}.overall strong{display:block;font-size:18px}.overall p{margin:2px 0 0;font-size:12px;color:var(--muted)}
-.state-green{background:var(--greenbg);border-color:#0F5278;color:#fff}.state-orange{background:#E58A16;border-color:#A95E0B;color:#24180B}.state-red{background:#C62828;border-color:#8E1717;color:#fff}.state-unknown{background:var(--graybg);border-color:#626C75;color:#fff}.state-green p,.state-red p,.state-unknown p{color:#fff}.state-orange p{color:#24180B}
+.state-blue{background:var(--bluebg);border-color:#0F5278;color:#fff}.state-orange{background:#E58A16;border-color:#A95E0B;color:#24180B}.state-red{background:#C62828;border-color:#8E1717;color:#fff}.state-unknown{background:var(--graybg);border-color:#626C75;color:#fff}.state-blue p,.state-red p,.state-unknown p{color:#fff}.state-orange p{color:#24180B}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tile{border:2px solid var(--line);border-radius:13px;padding:12px;background:#fff;min-height:112px;text-align:left;color:inherit;cursor:pointer;position:relative}
 .tile:focus,.btn:focus,input:focus{outline:3px solid #8aabb0;outline-offset:2px}
@@ -34,7 +34,7 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .tile .value{display:block;font-size:22px;font-weight:780;line-height:1.2;margin:9px 0 3px;overflow-wrap:anywhere}
 .tile .sub{display:block;font-size:11px;color:#607487}
 .tile .edit{position:absolute;right:9px;top:8px;font-size:12px;color:#64748b}
-.tile.green{background:var(--greenbg);border-color:#0F5278;color:#fff}.tile.orange{background:#C66A08;border-color:#8F4B05;color:#fff}.tile.red{background:#B51F2A;border-color:#79131B;color:#fff}.tile.unknown{background:var(--graybg);border-color:#626C75;color:#fff}.tile .name,.tile .value,.tile .sub,.tile .edit{color:#fff !important}
+.tile.blue{background:var(--bluebg);border-color:#0F5278;color:#fff}.tile.orange{background:#C66A08;border-color:#8F4B05;color:#fff}.tile.red{background:#B51F2A;border-color:#79131B;color:#fff}.tile.unknown{background:var(--graybg);border-color:#626C75;color:#fff}.tile .name,.tile .value,.tile .sub,.tile .edit{color:#fff !important}
 h2{font-size:16px;margin:0 0 11px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .notice{font-size:12px;color:#5a6e80;background:#f4f7fa;border-radius:10px;padding:10px;margin-top:12px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -160,12 +160,12 @@ function windAt(arrays,h,i){
 }
 function classify(key,value){
  const l=limits[key]; if(!Number.isFinite(value)||!l||!l.enabled)return "unknown";
- if(l.kind==="max"&&l.max!=null){if(value>l.max)return "red";if(value>=l.max*.8)return "orange";return "green"}
- if(l.kind==="min"&&l.min!=null){if(value<l.min)return "red";if(value<=l.min*1.2)return "orange";return "green"}
+ if(l.kind==="max"&&l.max!=null){if(value>l.max)return "red";if(value>=l.max*.8)return "orange";return "blue"}
+ if(l.kind==="min"&&l.min!=null){if(value<l.min)return "red";if(value<=l.min*1.2)return "orange";return "blue"}
  if(l.kind==="range"&&(l.min!=null||l.max!=null)){
   if(l.min!=null&&value<l.min||l.max!=null&&value>l.max)return "red";
   if(l.min!=null&&value<l.min+(Math.abs(l.min)*.2||1)||l.max!=null&&value>l.max*.8)return "orange";
-  return "green";
+  return "blue";
  }
  return "unknown";
 }
@@ -177,13 +177,13 @@ function paint(key,value,main,sub){
 }
 function updateOverall(){
  const checked=Object.keys(limits).filter(k=>limits[k].enabled);
- const states=checked.map(k=>document.querySelector(`[data-key="${k}"]`)?.classList.contains("red")?"red":document.querySelector(`[data-key="${k}"]`)?.classList.contains("orange")?"orange":document.querySelector(`[data-key="${k}"]`)?.classList.contains("green")?"green":"unknown");
- let state="green",reason="Tous les paramètres configurés sont dans leurs seuils.";
+ const states=checked.map(k=>document.querySelector(`[data-key="${k}"]`)?.classList.contains("red")?"red":document.querySelector(`[data-key="${k}"]`)?.classList.contains("orange")?"orange":document.querySelector(`[data-key="${k}"]`)?.classList.contains("blue")?"blue":"unknown");
+ let state="blue",reason="Tous les paramètres configurés sont dans leurs seuils.";
  if(!checked.length||states.includes("unknown")){state="unknown";reason="Seuils non définis ou données indisponibles pour au moins un paramètre surveillé."}
  else if(states.includes("red")){state="red";reason="Au moins une limite configurée est dépassée."}
  else if(states.includes("orange")){state="orange";reason="Au moins un paramètre approche de sa limite."}
  const box=$("#overall");box.className="overall state-"+state;
- $("#overallTitle").textContent=state==="green"?"SEUILS CONFIGURÉS RESPECTÉS":state==="orange"?"VIGILANCE REQUISE":state==="red"?"LIMITE DÉPASSÉE":"ÉVALUATION INDISPONIBLE";
+ $("#overallTitle").textContent=state==="blue"?"SEUILS CONFIGURÉS RESPECTÉS":state==="orange"?"VIGILANCE REQUISE":state==="red"?"LIMITE DÉPASSÉE":"ÉVALUATION INDISPONIBLE";
  $("#overallReason").textContent=reason;
 }
 async function getGpsLocation(){
@@ -273,8 +273,17 @@ function renderForecast(w,h){
   const time=new Date(a.time[i]).toLocaleString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   const cell=v=>Number.isFinite(v)?fmt(v,1):"—";
   const iceValue=ice==="Élevé"?2:ice==="Modéré"?1:ice==="Faible"?0:null;
-  const blocked=breachesLimit("wind",wind)||breachesLimit("gust",gust)||breachesLimit("temp",temp)||breachesLimit("dew",dew)||breachesLimit("cloud",cloud)||breachesLimit("visibility",Number.isFinite(vis)?vis/1000:null)||breachesLimit("storm",cape)||breachesLimit("ice",iceValue);
-  rows.push(`<tr class="${blocked?"forecast-red":""}" title="${blocked?"Au moins un seuil configuré est dépassé":"Aucun seuil configuré n'est dépassé parmi les données disponibles"}"><td class="hour">${time}</td><td>${cell(wind)}</td><td>${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td>${cell(gust)}</td><td>${cell(temp)}</td><td>${cell(dew)}</td><td>${cell(cloud)}</td><td>${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td>${cell(cape)}</td><td>${ice}</td></tr>`);
+  const blocked=[
+   breachesLimit("wind",wind),
+   breachesLimit("gust",gust),
+   breachesLimit("temp",temp),
+   breachesLimit("dew",dew),
+   breachesLimit("cloud",cloud),
+   breachesLimit("visibility",Number.isFinite(vis)?vis/1000:null),
+   breachesLimit("storm",cape),
+   breachesLimit("ice",iceValue)
+  ].some(Boolean);
+  rows.push(`<tr class="${blocked?"forecast-red":""}" data-flight-limit="${blocked?"exceeded":"within-configured-limits"}" title="${blocked?"Au moins un seuil configuré est dépassé":"Aucun seuil configuré n'est dépassé parmi les données disponibles"}"><td class="hour">${time}</td><td>${cell(wind)}</td><td>${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td>${cell(gust)}</td><td>${cell(temp)}</td><td>${cell(dew)}</td><td>${cell(cloud)}</td><td>${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td>${cell(cape)}</td><td>${ice}</td></tr>`);
  }
  body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="11">Prévisions horaires indisponibles.</td></tr>';
 }
