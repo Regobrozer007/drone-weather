@@ -75,7 +75,7 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
 <header><div class="head"><div><h1>DRONE WEATHER</h1><p>Tableau de bord météo opérationnel</p></div><span class="status" id="appStatus">Initialisation…</span></div></header>
 <main>
 <section class="panel">
- <div class="topline"><div><div class="small" id="locationModeLabel">POSITION GPS</div><div class="location" id="place">Position non définie</div><div class="coords" id="coords">Autorise la géolocalisation pour commencer.</div></div><button class="btn" id="locate">Utiliser le GPS</button></div>
+ <div class="topline"><div><div class="small" id="locationModeLabel">POSITION GPS</div><div class="location" id="place">Position non définie</div><div class="coords" id="coords">Autorise la géolocalisation pour commencer.</div><div class="sun-times" id="sunTimes" aria-live="polite">Lever : — · Coucher : —</div></div><button class="btn" id="locate">Utiliser le GPS</button></div>
  <div class="actions"><button class="btn" id="chooseManual">Choisir un lieu de mission</button><button class="btn" id="chooseGps">Revenir au GPS</button></div>
  <div id="manualLocation" hidden>
   <label for="locationSearch" class="small" style="display:block;margin:12px 0 5px;font-weight:700">Rechercher une ville, une adresse ou un lieu</label>
@@ -209,6 +209,12 @@ function windAt(arrays,h,i){
  for(let j=0;j<pts.length-1;j++){let a=pts[j],b=pts[j+1];if(h>=a.h&&h<=b.h){let f=(h-a.h)/(b.h-a.h);return {v:a.v+(b.v-a.v)*f,quality:"Interpolation modèle "+a.h+"–"+b.h+" m"}}}
  return null;
 }
+function gustAt(arrays,h,i){
+ const gust10=arrays.wind_gusts_10m?.[i],wind10=arrays.wind_speed_10m?.[i],wind=windAt(arrays,h,i);
+ if(!Number.isFinite(gust10)||!Number.isFinite(wind10)||wind10<=0||!wind||!Number.isFinite(wind.v))return null;
+ // Open-Meteo fournit les rafales à 10 m seulement : extrapolation indicative par le rapport du profil moyen.
+ return {v:gust10*(wind.v/wind10),quality:"Estimation à "+h+" m à partir des rafales à 10 m et du profil de vent"};
+}
 function classify(key,value){
  const l=limits[key]; if(!Number.isFinite(value)||!l)return "unknown";
  if(l.informational)return "blue";
@@ -289,7 +295,7 @@ async function searchPlaces(){
 
 async function fetchWeather(loc){
  const hourly="temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,precipitation_probability,precipitation,rain,snowfall,wind_gusts_10m,thunderstorm_probability,cape,freezing_level_height,wind_speed_10m,wind_speed_20m,wind_speed_30m,wind_speed_40m,wind_speed_50m,wind_speed_70m,wind_speed_80m,wind_speed_100m,wind_speed_120m";
- const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&hourly=${hourly}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,wind_speed_10m,wind_gusts_10m&forecast_days=2&wind_speed_unit=kmh&timezone=auto`;
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=sunrise,sunset&hourly=${hourly}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,wind_speed_10m,wind_gusts_10m&forecast_days=2&wind_speed_unit=kmh&timezone=auto`;
  const r=await fetch(url);if(!r.ok)throw Error("Service météo indisponible ("+r.status+")");return await r.json();
 }
 async function fetchKp(){
@@ -335,7 +341,7 @@ function renderForecast(w,h){
  for(let n=0;n<24;n++){
   const i=start+n;if(i>=a.time.length)break;
   const wind=windAt(a,h,i)?.v;
-  const gust=a.wind_gusts_10m?.[i],temp=a.temperature_2m?.[i],dew=a.dew_point_2m?.[i];
+  const gust=gustAt(a,h,i)?.v,temp=a.temperature_2m?.[i],dew=a.dew_point_2m?.[i];
   const rh=a.relative_humidity_2m?.[i],cloud=a.cloud_cover?.[i],vis=a.visibility?.[i],storm=a.thunderstorm_probability?.[i],cape=a.cape?.[i],precipProb=a.precipitation_probability?.[i],snowfall=a.snowfall?.[i];
   let ice="ND";
   if(Number.isFinite(temp)&&Number.isFinite(rh)&&Number.isFinite(cloud)){
@@ -369,10 +375,10 @@ async function refreshAll(){
   const i=nearestIndex(w.hourly.time),h=currentHeight;
   const wind=windAt(w.hourly,h,i);
   const get=(k)=>w.hourly[k]?.[i];
-  const gust=get("wind_gusts_10m"),temp=get("temperature_2m"),dew=get("dew_point_2m"),rh=get("relative_humidity_2m"),cloud=get("cloud_cover"),vis=get("visibility"),storm=get("thunderstorm_probability"),cape=get("cape"),freeze=get("freezing_level_height");
+  const gustInfo=gustAt(w.hourly,h,i),gust=gustInfo?.v??null,temp=get("temperature_2m"),dew=get("dew_point_2m"),rh=get("relative_humidity_2m"),cloud=get("cloud_cover"),vis=get("visibility"),storm=get("thunderstorm_probability"),cape=get("cape"),freeze=get("freezing_level_height");
   const windVal=wind?.v??null;
   paint("wind",windVal,windVal==null?"ND":fmt(windVal,1)+" km/h",windVal==null?"Donnée indisponible":fmt(windVal/3.6,2)+" m/s · "+wind.quality);
-  paint("gust",gust,Number.isFinite(gust)?fmt(gust,1)+" km/h":"ND",Number.isFinite(gust)?fmt(gust/3.6,2)+" m/s · référence modèle 10 m":"Non disponible");
+  paint("gust",gust,Number.isFinite(gust)?fmt(gust,1)+" km/h":"ND",Number.isFinite(gust)?fmt(gust/3.6,2)+" m/s · estimation à "+h+" m":"Non disponible · estimation impossible");
   paint("temp",temp,Number.isFinite(temp)?fmt(temp,1)+" °C":"ND","Référence modèle 2 m · pas une mesure à "+h+" m");
   paint("dew",dew,Number.isFinite(dew)?fmt(dew,1)+" °C":"ND","Point de rosée modèle 2 m · informatif");
   const dewTile=document.querySelector(`[data-key="dew"]`);if(dewTile)dewTile.className="tile "+dewPointState(temp,dew);
@@ -393,10 +399,13 @@ async function refreshAll(){
   const precipTile=document.querySelector(`[data-key="precip"]`);if(precipTile)precipTile.className="tile "+precipNow.state;
   
   paint("kp",kp?.Kp??null,kp?fmt(kp.Kp,2):"ND",kp?"NOAA · "+new Date(kp.time_tag).toLocaleString("fr-FR"):"Indice indisponible");
+  const sunrise=w.daily?.sunrise?.[0],sunset=w.daily?.sunset?.[0];
+  const localTime=t=>t&&typeof t==="string"&&t.length>=16?t.slice(11,16):"—";
+  $("#sunTimes").textContent="Lever : "+localTime(sunrise)+" · Coucher : "+localTime(sunset);
   lastData={loc,w,kp,index:i,height:h,wind,values:{wind:windVal,gust,temp,dew,cloud,visibility:Number.isFinite(vis)?vis/1000:null,storm,cape,ice:icing,precip:precipNow.level,kp:kp?.Kp}};
   renderForecast(w,h);
   $("#updated").textContent="Actualisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-  $("#heightNote").textContent=`Vent : ${wind?.quality||"profil vertical indisponible"}. Rafales : valeur modèle à 10 m (pas de profil vertical fourni). Température, point de rosée, nuages, visibilité et orage : paramètres modèle près du sol, non mesurés directement à ${h} m AGL. Hauteur AGL et altitude modèle ne sont pas interchangeables sans connaître le relief.`;
+  $("#heightNote").textContent=`Vent : ${wind?.quality||"profil vertical indisponible"}. Rafales : ${gustInfo?.quality||"estimation indisponible"}. Les rafales en altitude sont estimées, pas mesurées directement. Température, point de rosée, nuages, visibilité et orage : paramètres modèle près du sol, non mesurés directement à ${h} m AGL. Hauteur AGL et altitude modèle ne sont pas interchangeables sans connaître le relief.`;
   status("Données actualisées");updateOverall();
  }catch(e){status("Données indisponibles");toast(e.message);$("#overallTitle").textContent="DONNÉES INDISPONIBLES";$("#overallReason").textContent=e.message+" Aucune conclusion favorable ne peut être tirée."}
  finally{$("#refresh").disabled=false}
