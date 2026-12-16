@@ -1,5 +1,5 @@
-const CACHE = "drone-weather-shell-v3";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "drone-weather-shell-v5";
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -22,12 +22,8 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
-
   if (url.origin !== self.location.origin || request.method !== "GET") return;
-
-  if (request.mode === "navigate" ||
-      url.pathname.endsWith("/index.html") ||
-      url.pathname.endsWith("/")) {
+  if (request.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")) {
     event.respondWith(
       fetch(request)
         .then(response => {
@@ -41,7 +37,6 @@ self.addEventListener("fetch", event => {
     );
     return;
   }
-
   event.respondWith(
     caches.match(request).then(cached => {
       if (cached) return cached;
