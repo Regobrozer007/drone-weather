@@ -340,7 +340,10 @@ function breachesLimit(key,value){
  return false;
 }
 function dewPointState(temperature,dewPoint){
- if(!Number.isFinite(temperature)||!Number.isFinite(dewPoint))return "unknown";
+ if(!Number.isFinite(temperature))return "unknown";
+ // Au-dessus de 2 °C, le point de rosée est considéré dans la norme.
+ if(temperature>2)return "blue";
+ if(!Number.isFinite(dewPoint))return "unknown";
  const gap=temperature-dewPoint;
  if(gap<=0)return "red";
  if(gap<=1)return "orange";
