@@ -91,26 +91,20 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
   <div class="height-slider-wrap">
    <svg class="height-drone" id="heightDrone" viewBox="0 0 160 90" aria-hidden="true">
     <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-     <!-- bras du quadricoptère -->
-     <path d="M65 39L31 20M95 39L129 20M65 48L31 67M95 48L129 67" stroke-width="7"/>
-     <path d="M31 20L22 15M129 20L138 15M31 67L22 72M129 67L138 72" stroke-width="3"/>
-     <!-- hélices et moteurs -->
-     <path d="M8 11Q22 5 36 11M124 11Q138 5 152 11M8 76Q22 82 36 76M124 76Q138 82 152 76" stroke-width="4"/>
-     <ellipse cx="22" cy="11" rx="4" ry="4" fill="currentColor" stroke="none"/>
-     <ellipse cx="138" cy="11" rx="4" ry="4" fill="currentColor" stroke="none"/>
-     <ellipse cx="22" cy="76" rx="4" ry="4" fill="currentColor" stroke="none"/>
-     <ellipse cx="138" cy="76" rx="4" ry="4" fill="currentColor" stroke="none"/>
+     <!-- bras avant et moteurs, silhouette frontale du modèle choisi -->
+     <path d="M65 36L31 23L27 17M95 36L129 23L133 17" stroke-width="7"/>
+     <path d="M8 16L42 16M118 16L152 16" stroke-width="4"/>
+     <path d="M60 42L47 61M100 42L113 61" stroke-width="5"/>
+     <path d="M46 61L39 61M114 61L121 61" stroke-width="4"/>
     </g>
-    <!-- corps central, compact et profil technique -->
-    <path d="M58 31Q80 23 102 31L108 42L102 54Q80 62 58 54L52 42Z" fill="currentColor" stroke="#fff" stroke-width="2.2" stroke-opacity=".9"/>
-    <path d="M68 31Q80 27 92 31L98 39H62Z" fill="#fff" opacity=".28"/>
-    <path d="M73 54L87 54L91 63H69Z" fill="currentColor"/>
-    <!-- caméra frontale -->
-    <rect x="68" y="60" width="24" height="17" rx="5" fill="#102D49" stroke="currentColor" stroke-width="2.5"/>
-    <circle cx="80" cy="68.5" r="6" fill="#D9F2FF" stroke="currentColor" stroke-width="2"/>
-    <circle cx="80" cy="68.5" r="2.8" fill="#147DB8"/>
-    <circle cx="78" cy="66.5" r="1.2" fill="#fff"/>
-    <path d="M72 27L80 22L88 27" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- fuselage large et bas, comme sur la référence -->
+    <path d="M47 34Q53 27 68 27H92Q107 27 113 34L108 47Q102 53 80 53Q58 53 52 47Z" fill="currentColor"/>
+    <path d="M62 31Q80 25 98 31" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+    <!-- nacelle caméra mise en avant sous le fuselage -->
+    <rect x="65" y="48" width="30" height="25" rx="7" fill="#102D49" stroke="currentColor" stroke-width="2.5"/>
+    <circle cx="80" cy="60.5" r="8" fill="#D9F2FF" stroke="currentColor" stroke-width="2.5"/>
+    <circle cx="80" cy="60.5" r="4.2" fill="#102D49"/>
+    <circle cx="77.5" cy="58" r="1.7" fill="#fff"/>
    </svg>
    <input id="height" type="range" min="0" max="500" step="1" value="50" aria-label="Déplacer le drone pour modifier sa hauteur, de 0 à 500 mètres">
   </div>
