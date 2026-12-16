@@ -45,7 +45,7 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .tile{border:2px solid var(--line);border-radius:13px;padding:12px;background:#fff;min-height:112px;text-align:left;color:inherit;cursor:pointer;position:relative}
 .tile:focus,.btn:focus,input:focus{outline:3px solid #8aabb0;outline-offset:2px}
 .tile .name{font-size:12px;color:#52677a;font-weight:650;display:block}
-.tile .value{display:block;font-size:22px;font-weight:780;line-height:1.2;margin:9px 0 3px;overflow-wrap:anywhere}
+.tile .value{display:block;font-size:22px;font-weight:780;line-height:1.2;margin:9px 0 3px;overflow-wrap:anywhere}.wind-reading{display:inline-flex;align-items:center;gap:8px}.wind-arrow{width:24px;height:24px;flex:none;vertical-align:middle;transform-origin:50% 50%;color:currentColor}.wind-cell{display:inline-flex;align-items:center;gap:5px}
 .tile .sub{display:block;font-size:11px;color:#607487}
 .tile .edit{position:absolute;right:9px;top:8px;font-size:12px;color:#64748b}
 .tile.blue{background:var(--bluebg);border-color:#0F5278;color:#fff}.tile.orange{background:#C66A08;border-color:#8F4B05;color:#fff}.tile.red{background:#B51F2A;border-color:#79131B;color:#fff}.tile.unknown{background:var(--graybg);border-color:#626C75;color:#fff}.tile .name,.tile .value,.tile .sub,.tile .edit{color:#fff !important}
@@ -134,7 +134,7 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
 <section class="panel">
  <div class="sectionhead"><h2>Paramètres météorologiques</h2><span class="small">Toucher une case pour régler ses seuils</span></div>
  <div class="grid" id="tiles">
-  <button class="tile unknown" data-key="wind"><span class="name">Vent</span><span class="value">—</span><span class="sub">km/h · m/s</span><span class="edit">⚙</span></button>
+  <button class="tile unknown" data-key="wind"><span class="name">Vent</span><span class="value"><span class="wind-reading"><span id="windSpeedValue">—</span><svg id="windDirectionArrow" class="wind-arrow" viewBox="0 0 24 24" aria-label="Direction du vent indisponible"><path d="M12 2 L5 17 L12 13 L19 17 Z" fill="currentColor"/><path d="M12 13 V22" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></span></span><span class="sub">km/h · m/s · pas de 15 min</span><span class="edit">⚙</span></button>
   <button class="tile unknown" data-key="gust"><span class="name">Rafales</span><span class="value">—</span><span class="sub">km/h · m/s</span><span class="edit">⚙</span></button>
   <button class="tile unknown" data-key="temp"><span class="name">Température</span><span class="value">—</span><span class="sub">°C</span><span class="edit">⚙</span></button>
   <button class="tile unknown" data-key="dew"><span class="name">Point de rosée</span><span class="value">—</span><span class="sub">°C · indicatif près du sol</span><span class="edit">⚙</span></button>
@@ -157,7 +157,7 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
    <tbody id="forecastBody"><tr><td colspan="12">Les prévisions apparaîtront après la première actualisation.</td></tr></tbody>
   </table>
  </div>
- <div class="forecast-legend"><span>* Paramètres de référence modèle près du sol (pas une mesure garantie à la hauteur AGL choisie).</span><span>Vent : profil vertical du modèle interpolé à la hauteur choisie lorsque disponible.</span></div>
+ <div class="forecast-legend"><span>* Paramètres de référence modèle près du sol (pas une mesure garantie à la hauteur AGL choisie).</span><span>Vent et direction : prévision au pas de 15 minutes, profil vertical interpolé à la hauteur choisie lorsque disponible. La flèche indique le sens vers lequel le vent se déplace (nord en haut).</span></div>
 </section>
 <section class="panel">
  <h2>Sources et qualité des données</h2>
@@ -216,6 +216,22 @@ function windAt(arrays,h,i){
  for(let j=0;j<pts.length-1;j++){let a=pts[j],b=pts[j+1];if(h>=a.h&&h<=b.h){let f=(h-a.h)/(b.h-a.h);return {v:a.v+(b.v-a.v)*f,quality:"Interpolation modèle "+a.h+"–"+b.h+" m"}}}
  return null;
 }
+function windDirectionAt(arrays,h,i){
+ const levels=[10,20,50,80,100];
+ const pts=levels.map(l=>({h:l,v:arrays["wind_direction_"+l+"m"]?.[i]})).filter(p=>Number.isFinite(p.v));
+ if(!pts.length)return null;
+ if(h<=pts[0].h)return {v:pts[0].v,quality:"Direction modèle à "+pts[0].h+" m"};
+ if(h>=pts[pts.length-1].h)return {v:pts[pts.length-1].v,quality:"Direction modèle à "+pts[pts.length-1].h+" m"};
+ for(let j=0;j<pts.length-1;j++){const a=pts[j],b=pts[j+1];if(h>=a.h&&h<=b.h){const f=(h-a.h)/(b.h-a.h),rad=x=>x*Math.PI/180;const x=(1-f)*Math.cos(rad(a.v))+f*Math.cos(rad(b.v)),y=(1-f)*Math.sin(rad(a.v))+f*Math.sin(rad(b.v));return {v:(Math.atan2(y,x)*180/Math.PI+360)%360,quality:"Direction interpolée entre "+a.h+" et "+b.h+" m"};}}
+ return null;
+}
+function windArrowMarkup(direction){
+ if(!Number.isFinite(direction))return "";
+ // Open-Meteo donne la direction météorologique d'où vient le vent ; la flèche montre où il va.
+ const rotation=(direction+180)%360;
+ return `<svg class="wind-arrow" viewBox="0 0 24 24" style="transform:rotate(${rotation}deg)" aria-label="Sens moyen du vent"><path d="M12 2 L5 17 L12 13 L19 17 Z" fill="currentColor"/><path d="M12 13 V22" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>`;
+}
+function nearestTimeIndex(times,target){let best=-1,delta=Infinity;const t=new Date(target).getTime();(times||[]).forEach((v,i)=>{const d=Math.abs(new Date(v).getTime()-t);if(d<delta){delta=d;best=i}});return delta<=8*60*1000?best:-1}
 function gustAt(arrays,h,i){
  const gust10=arrays.wind_gusts_10m?.[i],wind10=arrays.wind_speed_10m?.[i],wind=windAt(arrays,h,i);
  if(!Number.isFinite(gust10)||!Number.isFinite(wind10)||wind10<=0||!wind||!Number.isFinite(wind.v))return null;
@@ -302,7 +318,8 @@ async function searchPlaces(){
 
 async function fetchWeather(loc){
  const hourly="temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,precipitation_probability,precipitation,rain,snowfall,wind_gusts_10m,thunderstorm_probability,cape,freezing_level_height,wind_speed_10m,wind_speed_20m,wind_speed_30m,wind_speed_40m,wind_speed_50m,wind_speed_70m,wind_speed_80m,wind_speed_100m,wind_speed_120m";
- const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=sunrise,sunset&hourly=${hourly}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,wind_speed_10m,wind_gusts_10m&forecast_days=2&wind_speed_unit=kmh&timezone=auto`;
+ const minutely15="wind_speed_10m,wind_speed_20m,wind_speed_50m,wind_speed_80m,wind_speed_100m,wind_direction_10m,wind_direction_20m,wind_direction_50m,wind_direction_80m,wind_direction_100m,wind_gusts_10m";
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=sunrise,sunset&hourly=${hourly}&minutely_15=${minutely15}&current=temperature_2m,relative_humidity_2m,dew_point_2m,cloud_cover,visibility,wind_speed_10m,wind_gusts_10m&forecast_days=2&wind_speed_unit=kmh&timezone=auto`;
  const r=await fetch(url);if(!r.ok)throw Error("Service météo indisponible ("+r.status+")");return await r.json();
 }
 async function fetchKp(){
@@ -347,8 +364,11 @@ function renderForecast(w,h){
  const rows=[];let previousDay="";
  for(let n=0;n<24;n++){
   const i=start+n;if(i>=a.time.length)break;
-  const wind=windAt(a,h,i)?.v;
-  const gust=gustAt(a,h,i)?.v,temp=a.temperature_2m?.[i],dew=a.dew_point_2m?.[i];
+  const mi=nearestTimeIndex(w.minutely_15?.time,a.time[i]);
+  const windData=mi>=0?windAt(w.minutely_15,h,mi):windAt(a,h,i);
+  const wind=windData?.v;
+  const windDir=mi>=0?windDirectionAt(w.minutely_15,h,mi):null;
+  const gust=mi>=0?gustAt(w.minutely_15,h,mi)?.v:gustAt(a,h,i)?.v,temp=a.temperature_2m?.[i],dew=a.dew_point_2m?.[i];
   const rh=a.relative_humidity_2m?.[i],cloud=a.cloud_cover?.[i],vis=a.visibility?.[i],storm=a.thunderstorm_probability?.[i],cape=a.cape?.[i],precipProb=a.precipitation_probability?.[i],snowfall=a.snowfall?.[i];
   let ice="ND";
   if(Number.isFinite(temp)&&Number.isFinite(rh)&&Number.isFinite(cloud)){
@@ -369,7 +389,7 @@ function renderForecast(w,h){
   const cls=state=>state==="red"?"cell-red":state==="orange"?"cell-orange":"";
   const hourCls=worst==="red"?"hour-red":worst==="orange"?"hour-orange":"";
   const exceeded=states.includes("red");
-  rows.push(`<tr class="${dayBreak?"day-break":""}" data-flight-limit="${exceeded?"exceeded":"within-configured-limits"}" title="${exceeded?"Au moins un facteur est au rouge":"Les facteurs sont au bleu ou à l'orange, ou sans seuil défini"}"><td class="hour ${hourCls}">${time}</td><td class="${cls(states[0])}">${cell(wind)}</td><td class="${cls(states[1])}">${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td class="${cls(states[2])}">${cell(gust)}</td><td class="${cls(states[3])}">${cell(temp)}</td><td class="${cls(states[4])}">${cell(dew)}</td><td>${cell(cloud)}</td><td class="${cls(states[6])}">${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td class="${cls(states[8])}">${cell(cape)}</td><td class="${cls(states[9])}">${ice}</td><td class="${cls(states[10])}">${precip.label}</td></tr>`);
+  rows.push(`<tr class="${dayBreak?"day-break":""}" data-flight-limit="${exceeded?"exceeded":"within-configured-limits"}" title="${exceeded?"Au moins un facteur est au rouge":"Les facteurs sont au bleu ou à l'orange, ou sans seuil défini"}"><td class="hour ${hourCls}">${time}</td><td class="${cls(states[0])}"><span class="wind-cell">${cell(wind)}${windArrowMarkup(windDir?.v)}</span></td><td class="${cls(states[1])}">${Number.isFinite(wind)?fmt(wind/3.6,2):"—"}</td><td class="${cls(states[2])}">${cell(gust)}</td><td class="${cls(states[3])}">${cell(temp)}</td><td class="${cls(states[4])}">${cell(dew)}</td><td>${cell(cloud)}</td><td class="${cls(states[6])}">${Number.isFinite(vis)?fmt(vis/1000,1):"—"}</td><td>${cell(storm)}</td><td class="${cls(states[8])}">${cell(cape)}</td><td class="${cls(states[9])}">${ice}</td><td class="${cls(states[10])}">${precip.label}</td></tr>`);
  }
  body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="12">Prévisions horaires indisponibles.</td></tr>';
 }
@@ -379,11 +399,15 @@ async function refreshAll(){
  try{
   const loc=await getLocation();const [w,kp]=await Promise.all([fetchWeather(loc),fetchKp()]);
   const i=nearestIndex(w.hourly.time),h=currentHeight;
-  const wind=windAt(w.hourly,h,i);
+  const m=w.minutely_15,mi=m?.time?.length?nearestIndex(m.time):-1;
+  const wind=mi>=0?windAt(m,h,mi):windAt(w.hourly,h,i);
+  const windDirection=mi>=0?windDirectionAt(m,h,mi):null;
   const get=(k)=>w.hourly[k]?.[i];
-  const gustInfo=gustAt(w.hourly,h,i),gust=gustInfo?.v??null,temp=get("temperature_2m"),dew=get("dew_point_2m"),rh=get("relative_humidity_2m"),cloud=get("cloud_cover"),vis=get("visibility"),storm=get("thunderstorm_probability"),cape=get("cape"),freeze=get("freezing_level_height");
+  const gustInfo=mi>=0?gustAt(m,h,mi):gustAt(w.hourly,h,i),gust=gustInfo?.v??null,temp=get("temperature_2m"),dew=get("dew_point_2m"),rh=get("relative_humidity_2m"),cloud=get("cloud_cover"),vis=get("visibility"),storm=get("thunderstorm_probability"),cape=get("cape"),freeze=get("freezing_level_height");
   const windVal=wind?.v??null;
-  paint("wind",windVal,windVal==null?"ND":fmt(windVal,1)+" km/h",windVal==null?"Donnée indisponible":fmt(windVal/3.6,2)+" m/s · "+wind.quality);
+  paint("wind",windVal,windVal==null?"ND":fmt(windVal,1)+" km/h",windVal==null?"Donnée indisponible":"Pas de temps 15 min · "+(wind?.quality||"profil vertical indisponible")+" · "+(windDirection?.quality||"direction indisponible"));
+  const windValueEl=$("[data-key=\"wind\"] .value");
+  if(windValueEl){const arrow=windDirection&&Number.isFinite(windDirection.v)?windArrowMarkup(windDirection.v):'<svg class="wind-arrow" viewBox="0 0 24 24" style="opacity:.25" aria-label="Direction indisponible"><path d="M12 2 L5 17 L12 13 L19 17 Z" fill="currentColor"/><path d="M12 13 V22" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>';windValueEl.innerHTML=`<span class="wind-reading"><span>${windVal==null?"ND":fmt(windVal,1)+" km/h"}</span>${arrow}</span>`;}
   paint("gust",gust,Number.isFinite(gust)?fmt(gust,1)+" km/h":"ND",Number.isFinite(gust)?fmt(gust/3.6,2)+" m/s · estimation à "+h+" m":"Non disponible · estimation impossible");
   paint("temp",temp,Number.isFinite(temp)?fmt(temp,1)+" °C":"ND","Référence modèle 2 m · pas une mesure à "+h+" m");
   paint("dew",dew,Number.isFinite(dew)?fmt(dew,1)+" °C":"ND","Point de rosée modèle 2 m · informatif");
@@ -408,10 +432,10 @@ async function refreshAll(){
   const sunrise=w.daily?.sunrise?.[0],sunset=w.daily?.sunset?.[0];
   const localTime=t=>t&&typeof t==="string"&&t.length>=16?t.slice(11,16):"—";
   $("#sunTimes").innerHTML=`<span class="sun-item" title="Lever du soleil"><svg class="sunrise-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 14l2-2m10 0 2 2M12 3v10m-4-4 4-4 4 4M2 21h20"/></svg><span>${localTime(sunrise)}</span></span><span class="sun-item" title="Coucher du soleil"><svg class="sunset-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 14l2-2m10 0 2 2M12 13V3m-4 4 4 4 4-4M2 21h20"/></svg><span>${localTime(sunset)}</span></span>`;
-  lastData={loc,w,kp,index:i,height:h,wind,values:{wind:windVal,gust,temp,dew,cloud,visibility:Number.isFinite(vis)?vis/1000:null,storm,cape,ice:icing,precip:precipNow.level,kp:kp?.Kp}};
+  lastData={loc,w,kp,index:i,height:h,wind,windDirection,wind15Index:mi,values:{wind:windVal,gust,temp,dew,cloud,visibility:Number.isFinite(vis)?vis/1000:null,storm,cape,ice:icing,precip:precipNow.level,kp:kp?.Kp}};
   renderForecast(w,h);
   $("#updated").textContent="Actualisé à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-  $("#heightNote").textContent=`Vent : ${wind?.quality||"profil vertical indisponible"}. Rafales : ${gustInfo?.quality||"estimation indisponible"}. Les rafales en altitude sont estimées, pas mesurées directement. Température, point de rosée, nuages, visibilité et orage : paramètres modèle près du sol, non mesurés directement à ${h} m AGL. Hauteur AGL et altitude modèle ne sont pas interchangeables sans connaître le relief.`;
+  $("#heightNote").textContent=`Vent : données au pas de 15 minutes${wind?.quality?" · "+wind.quality:" · profil vertical indisponible"}. Direction : ${windDirection?.quality||"indisponible"}. Rafales : ${gustInfo?.quality||"estimation indisponible"}. Les rafales en altitude sont estimées, pas mesurées directement. Température, point de rosée, nuages, visibilité et orage : paramètres modèle près du sol, non mesurés directement à ${h} m AGL. Hauteur AGL et altitude modèle ne sont pas interchangeables sans connaître le relief.`;
   status("Données actualisées");updateOverall();
  }catch(e){status("Données indisponibles");toast(e.message);$("#overallTitle").textContent="DONNÉES INDISPONIBLES";$("#overallReason").textContent=e.message+" Aucune conclusion favorable ne peut être tirée."}
  finally{$("#refresh").disabled=false}
