@@ -29,7 +29,7 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .height-max-row{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:9px;font-size:12px;color:var(--muted)}
 .height-max-row input{width:76px;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:700}
 .height-slider-wrap{position:relative;padding:28px 8px 8px;margin:0 2px}
-.height-drone{position:absolute;top:0;left:8px;width:46px;height:35px;transform:translateX(-50%);color:var(--scale-color,#176B9A);pointer-events:none;filter:drop-shadow(0 2px 2px #10263d45);overflow:visible}
+.height-drone{position:absolute;top:0;left:8px;width:58px;height:36px;transform:translateX(-50%);color:var(--scale-color,#176B9A);pointer-events:none;filter:drop-shadow(0 2px 2px #10263d45);overflow:visible}
 #height{--scale-color:#176B9A;display:block;width:100%;height:28px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;touch-action:pan-y;cursor:pointer}
 #height::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:var(--scale-color,#176B9A)}
 #height::-moz-range-track{height:8px;border-radius:99px;background:var(--scale-color,#176B9A)}
@@ -89,20 +89,21 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
   <div class="height-top"><label for="height" style="font-weight:700">Hauteur du drone · AGL</label><div class="height-value"><span id="heightValue">50</span> <small>mètres</small></div></div>
   <div class="height-max-row"><label for="heightMax">Échelle de 0 à</label><input id="heightMax" type="number" min="1" max="500" step="1" value="500" inputmode="numeric" aria-label="Hauteur maximale de l'échelle en mètres"><span>m</span></div>
   <div class="height-slider-wrap">
-   <svg class="height-drone" id="heightDrone" viewBox="0 0 120 90" aria-hidden="true">
+   <svg class="height-drone" id="heightDrone" viewBox="0 0 140 80" aria-hidden="true">
     <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-     <path d="M48 38L25 20M72 38L95 20M48 52L25 70M72 52L95 70" stroke-width="7"/>
-     <path d="M25 20L15 12M95 20L105 12M25 70L15 78M95 70L105 78" stroke-width="3" opacity=".8"/>
-     <ellipse cx="17" cy="13" rx="14" ry="7" stroke-width="3.5"/><ellipse cx="103" cy="13" rx="14" ry="7" stroke-width="3.5"/>
-     <ellipse cx="17" cy="77" rx="14" ry="7" stroke-width="3.5"/><ellipse cx="103" cy="77" rx="14" ry="7" stroke-width="3.5"/>
-     <path d="M17 6v14M103 6v14M17 70v14M103 70v14" stroke-width="1.5" opacity=".45"/>
+     <path d="M55 34L29 17M85 34L111 17M55 46L29 63M85 46L111 63" stroke-width="6"/>
+     <path d="M29 17L20 12M111 17L120 12M29 63L20 68M111 63L120 68" stroke-width="3.5"/>
+     <path d="M8 9Q20 3 32 9M108 9Q120 3 132 9M8 71Q20 77 32 71M108 71Q120 77 132 71" stroke-width="3.5"/>
+     <circle cx="20" cy="9" r="3" fill="currentColor" stroke="none"/><circle cx="120" cy="9" r="3" fill="currentColor" stroke="none"/>
+     <circle cx="20" cy="71" r="3" fill="currentColor" stroke="none"/><circle cx="120" cy="71" r="3" fill="currentColor" stroke="none"/>
     </g>
-    <path d="M43 32Q60 25 77 32L82 45Q83 58 70 62H50Q37 58 38 45Z" fill="currentColor" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>
-    <path d="M49 35Q60 30 71 35L73 44H47Z" fill="#fff" opacity=".28"/>
-    <rect x="54" y="57" width="12" height="8" rx="3" fill="currentColor"/>
-    <circle cx="60" cy="68" r="7" fill="#152536" stroke="currentColor" stroke-width="2.5"/>
-    <circle cx="60" cy="68" r="3.2" fill="#9ED7F2"/><circle cx="59" cy="67" r="1" fill="#fff"/>
-    <circle cx="60" cy="44" r="2.2" fill="#fff" opacity=".9"/>
+    <path d="M53 29Q70 23 87 29L94 39L87 51Q70 58 53 51L46 39Z" fill="currentColor" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>
+    <path d="M60 31Q70 27 80 31L84 38H56Z" fill="#fff" opacity=".28"/>
+    <path d="M64 51H76L80 60H60Z" fill="currentColor"/>
+    <rect x="58" y="56" width="24" height="15" rx="5" fill="#102D49" stroke="currentColor" stroke-width="2"/>
+    <circle cx="70" cy="63.5" r="5.5" fill="#D9F2FF" stroke="currentColor" stroke-width="2"/>
+    <circle cx="70" cy="63.5" r="2.5" fill="#147DB8"/><circle cx="68.5" cy="62" r="1" fill="#fff"/>
+    <path d="M64 25L70 20L76 25" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
    </svg>
    <input id="height" type="range" min="0" max="500" step="1" value="50" aria-label="Déplacer le drone pour modifier sa hauteur, de 0 à 500 mètres">
   </div>
