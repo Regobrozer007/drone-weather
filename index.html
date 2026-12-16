@@ -29,7 +29,7 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .height-max-row{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:9px;font-size:12px;color:var(--muted)}
 .height-max-row input{width:76px;padding:6px 7px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:700}
 .height-slider-wrap{position:relative;padding:28px 8px 8px;margin:0 2px}
-.height-drone{position:absolute;top:0;left:8px;width:34px;height:27px;transform:translateX(-50%);color:var(--scale-color,#176B9A);pointer-events:none;filter:drop-shadow(0 2px 1px #10263d30)}
+.height-drone{position:absolute;top:0;left:8px;width:46px;height:35px;transform:translateX(-50%);color:var(--scale-color,#176B9A);pointer-events:none;filter:drop-shadow(0 2px 2px #10263d45);overflow:visible}
 #height{--scale-color:#176B9A;display:block;width:100%;height:28px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;touch-action:pan-y;cursor:pointer}
 #height::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:var(--scale-color,#176B9A)}
 #height::-moz-range-track{height:8px;border-radius:99px;background:var(--scale-color,#176B9A)}
@@ -89,7 +89,21 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
   <div class="height-top"><label for="height" style="font-weight:700">Hauteur du drone · AGL</label><div class="height-value"><span id="heightValue">50</span> <small>mètres</small></div></div>
   <div class="height-max-row"><label for="heightMax">Échelle de 0 à</label><input id="heightMax" type="number" min="1" max="500" step="1" value="500" inputmode="numeric" aria-label="Hauteur maximale de l'échelle en mètres"><span>m</span></div>
   <div class="height-slider-wrap">
-   <svg class="height-drone" id="heightDrone" viewBox="0 0 100 70" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M50 35L18 13M50 35L82 13M50 35L18 57M50 35L82 57"/><path d="M38 35h24"/><ellipse cx="14" cy="11" rx="12" ry="5"/><ellipse cx="86" cy="11" rx="12" ry="5"/><ellipse cx="14" cy="59" rx="12" ry="5"/><ellipse cx="86" cy="59" rx="12" ry="5"/></g><rect x="39" y="24" width="22" height="22" rx="6" fill="currentColor"/></svg>
+   <svg class="height-drone" id="heightDrone" viewBox="0 0 120 90" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M48 38L25 20M72 38L95 20M48 52L25 70M72 52L95 70" stroke-width="7"/>
+     <path d="M25 20L15 12M95 20L105 12M25 70L15 78M95 70L105 78" stroke-width="3" opacity=".8"/>
+     <ellipse cx="17" cy="13" rx="14" ry="7" stroke-width="3.5"/><ellipse cx="103" cy="13" rx="14" ry="7" stroke-width="3.5"/>
+     <ellipse cx="17" cy="77" rx="14" ry="7" stroke-width="3.5"/><ellipse cx="103" cy="77" rx="14" ry="7" stroke-width="3.5"/>
+     <path d="M17 6v14M103 6v14M17 70v14M103 70v14" stroke-width="1.5" opacity=".45"/>
+    </g>
+    <path d="M43 32Q60 25 77 32L82 45Q83 58 70 62H50Q37 58 38 45Z" fill="currentColor" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>
+    <path d="M49 35Q60 30 71 35L73 44H47Z" fill="#fff" opacity=".28"/>
+    <rect x="54" y="57" width="12" height="8" rx="3" fill="currentColor"/>
+    <circle cx="60" cy="68" r="7" fill="#152536" stroke="currentColor" stroke-width="2.5"/>
+    <circle cx="60" cy="68" r="3.2" fill="#9ED7F2"/><circle cx="59" cy="67" r="1" fill="#fff"/>
+    <circle cx="60" cy="44" r="2.2" fill="#fff" opacity=".9"/>
+   </svg>
    <input id="height" type="range" min="0" max="500" step="1" value="50" aria-label="Déplacer le drone pour modifier sa hauteur, de 0 à 500 mètres">
   </div>
   <div class="height-scale"><span>0 m</span><span id="heightMidLabel">250 m</span><span id="heightMaxLabel">500 m</span></div>
