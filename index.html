@@ -11,7 +11,7 @@
 <title>Drone Weather</title>
 <style>
 :root{color-scheme:light;--navy:#245D73;--ink:#263b43;--muted:#63777a;--line:#dce5e3;--bg:#f5f7f5;--blue:#176B9A;--bluebg:#176B9A;--amber:#C66A08;--amberbg:#E9A13A;--red:#B51F2A;--redbg:#B51F2A;--gray:#7B858E;--graybg:#7B858E}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+*{box-sizing:border-box}html,body{overscroll-behavior-y:contain}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--navy);color:white;padding:18px max(16px,calc((100vw - 980px)/2));}
 .head{max-width:980px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:21px;letter-spacing:.04em;margin:0}header p{margin:3px 0 0;color:#c5d5e3;font-size:12px}
@@ -24,7 +24,8 @@ main{max-width:980px;margin:18px auto;padding:0 14px 36px}
 .btn{border:1px solid #c8d4de;background:white;color:var(--ink);border-radius:10px;padding:9px 12px;font-weight:650;cursor:pointer}
 .btn.primary{background:var(--navy);color:white;border-color:var(--navy)}
 #radar{background:var(--navy);color:#fff;border-color:var(--navy);width:100%}
-.actions{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;margin-top:12px}
+#radar{display:block;width:100%;align-self:stretch}
 .height-control{margin-top:18px;padding:12px 12px 8px;background:#f4f7f8;border:1px solid var(--line);border-radius:13px}
 .height-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .height-value{font-size:25px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
@@ -148,7 +149,7 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
   <button class="tile unknown" data-key="kp"><span class="name">Indice Kp</span><span class="value">—</span><span class="sub">NOAA · indice géomagnétique</span><span class="edit">⚙</span></button>
  </div>
  <div class="notice" id="heightNote">Les valeurs affichées à une hauteur sélectionnée sont limitées par les niveaux réellement fournis par le modèle. Les paramètres sans profil vertical resteront explicitement identifiés comme des valeurs de référence près du sol.</div>
- <div class="actions"><button class="btn primary" id="refresh">Actualiser maintenant</button><button class="btn" id="radar">Carte Radar</button></div>
+ <div class="actions"><button class="btn" id="radar">Carte Radar</button></div>
 </section>
 <section class="panel">
  <div class="sectionhead"><h2>Prévisions heure par heure · 24 h</h2><span class="small" id="forecastHeight">Hauteur sélectionnée : — m AGL</span></div>
@@ -399,10 +400,16 @@ function renderForecast(w,h){
  body.innerHTML=rows.length?rows.join(""):'<tr><td colspan="12">Prévisions horaires indisponibles.</td></tr>';
 }
 
-async function refreshAll(){
- status("Actualisation…");$("#refresh").disabled=true;
+async function refreshAll({refreshGps=false}={}){
+ status("Actualisation des données…");
  try{
-  const loc=await getLocation();activeLocation=loc;const [w,kp]=await Promise.all([fetchWeather(loc),fetchKp()]);
+  // Un rafraîchissement météo ordinaire réutilise la position déjà connue.
+  // Seul le bouton « Utiliser le GPS » demande une nouvelle position GPS.
+  let loc;
+  if(locationMode==="manual"&&savedLocation){loc=await getLocation();}
+  else if(refreshGps||!activeLocation){loc=await getLocation();}
+  else{loc=activeLocation;}
+  activeLocation=loc;const [w,kp]=await Promise.all([fetchWeather(loc),fetchKp()]);
   const i=nearestIndex(w.hourly.time),h=currentHeight;
   const m=w.minutely_15,mi=m?.time?.length?nearestIndex(m.time):-1;
   const wind=mi>=0?windAt(m,h,mi):windAt(w.hourly,h,i);
@@ -443,7 +450,7 @@ async function refreshAll(){
   $("#heightNote").textContent=`Vent : données au pas de 15 minutes${wind?.quality?" · "+wind.quality:" · profil vertical indisponible"}. Direction : ${windDirection?.quality||"indisponible"}. Rafales : ${gustInfo?.quality||"estimation indisponible"}. Les rafales en altitude sont estimées, pas mesurées directement. Température, point de rosée, nuages, visibilité et orage : paramètres modèle près du sol, non mesurés directement à ${h} m AGL. Hauteur AGL et altitude modèle ne sont pas interchangeables sans connaître le relief.`;
   status("Données actualisées");updateOverall();
  }catch(e){status("Données indisponibles");toast(e.message);$("#overallTitle").textContent="DONNÉES INDISPONIBLES";$("#overallReason").textContent=e.message+" Aucune conclusion favorable ne peut être tirée."}
- finally{$("#refresh").disabled=false}
+ finally{}
 }
 function openThreshold(key){
  activeKey=key;const l=limits[key];if(l?.informational||key==="precip")return;$("#modalTitle").textContent="Seuils · "+l.label;
@@ -494,16 +501,30 @@ $("#radar").onclick=()=>{
 $("#height").addEventListener("input",syncHeightSlider);
 $("#height").addEventListener("change",()=>{let n=Number($("#height").value);if(!Number.isFinite(n)||n<0||n>currentHeightMax){$("#height").value=currentHeight;syncHeightSlider();return}currentHeight=n;save();syncHeightSlider();refreshAll()});
 $("#heightMax").addEventListener("change",()=>{let n=Number($("#heightMax").value);if(!Number.isInteger(n)||n<1||n>500){toast("Choisis une hauteur maximale entre 1 et 500 m.");$("#heightMax").value=currentHeightMax;return}currentHeightMax=n;$("#height").max=n;if(currentHeight>n){currentHeight=n;$("#height").value=n}save();syncHeightSlider();refreshAll()});
-$("#locate").onclick=()=>{locationMode="gps";localStorage.setItem("dw_location_mode","gps");refreshAll()};
-$("#chooseGps").onclick=()=>{locationMode="gps";localStorage.setItem("dw_location_mode","gps");$("#manualLocation").hidden=true;refreshAll()};
+$("#locate").onclick=()=>{locationMode="gps";localStorage.setItem("dw_location_mode","gps");refreshAll({refreshGps:true})};
+$("#chooseGps").onclick=()=>{locationMode="gps";localStorage.setItem("dw_location_mode","gps");activeLocation=null;$("#manualLocation").hidden=true;refreshAll({refreshGps:true})};
 $("#chooseManual").onclick=showManualLocation;
 $("#searchLocation").onclick=searchPlaces;
 $("#locationSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchPlaces()});
-$("#applyManual").onclick=()=>{if(!pendingLocation)return;savedLocation=pendingLocation;locationMode="manual";localStorage.setItem("dw_location",JSON.stringify(savedLocation));localStorage.setItem("dw_location_mode","manual");$("#manualLocation").hidden=true;refreshAll();toast("Lieu de mission enregistré sur cet appareil.")};
-$("#refresh").onclick=refreshAll;
+$("#applyManual").onclick=()=>{if(!pendingLocation)return;savedLocation=pendingLocation;activeLocation=null;locationMode="manual";localStorage.setItem("dw_location",JSON.stringify(savedLocation));localStorage.setItem("dw_location_mode","manual");$("#manualLocation").hidden=true;refreshAll();toast("Lieu de mission enregistré sur cet appareil.")};
+// Geste « tirer vers le bas » : actualise les données météo sans relire le GPS.
+let pullStartY=null,pullStartX=null,pullEligible=false;
+document.addEventListener("touchstart",e=>{
+ if(e.touches.length!==1)return;
+ pullStartY=e.touches[0].clientY;pullStartX=e.touches[0].clientX;
+ pullEligible=window.scrollY<=2 && !e.target.closest("button,input,textarea,select,#missionMap,.leaflet-container");
+},{passive:true});
+document.addEventListener("touchend",e=>{
+ if(pullStartY===null||!pullEligible||!e.changedTouches.length){pullStartY=null;return;}
+ const dy=e.changedTouches[0].clientY-pullStartY;
+ const dx=Math.abs(e.changedTouches[0].clientX-pullStartX);
+ if(dy>85&&dx<60&&!document.hidden)refreshAll();
+ pullStartY=null;pullStartX=null;pullEligible=false;
+},{passive:true});
+document.addEventListener("touchcancel",()=>{pullStartY=null;pullStartX=null;pullEligible=false;},{passive:true});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(lastData)refreshAll();if(timer)clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refreshAll()},15*60*1000)}else if(timer){clearInterval(timer);timer=null}});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js?v=20").then(reg=>reg.update()).catch(()=>{});}
 if(location.protocol==="file:"){status("Mode fichier");$("#place").textContent="Installation HTTPS requise";$("#coords").textContent="Pour le GPS et les appels météo, héberger cette application en HTTPS."}
-else {if(locationMode==="manual"&&!savedLocation){locationMode="gps";localStorage.setItem("dw_location_mode","gps")}refreshAll();timer=setInterval(()=>{if(!document.hidden)refreshAll()},15*60*1000)}
+else {if(locationMode==="manual"&&!savedLocation){locationMode="gps";localStorage.setItem("dw_location_mode","gps")}refreshAll({refreshGps:locationMode!=="manual"});timer=setInterval(()=>{if(!document.hidden)refreshAll()},15*60*1000)}
 </script>
 </body></html>
