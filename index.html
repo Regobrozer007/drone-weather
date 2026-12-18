@@ -63,9 +63,9 @@ h2{font-size:16px;margin:0 0 11px}.sectionhead{display:flex;justify-content:spac
 .forecast-table tr.day-break td{border-top:3px solid #9aadb3}
 .forecast-table tr:nth-child(even) td{background:#f8faf8}
 .forecast-table td.cell-orange{background:#fce8cc !important;color:#74400a;font-weight:750}
-.forecast-table td.cell-red{background:#f9dfe1 !important;color:#641820;font-weight:800}
+.forecast-table td.cell-red{background:var(--redbg) !important;color:#fff !important;font-weight:800}
 .forecast-table td.hour.hour-orange{background:#fce8cc !important;color:#74400a;font-weight:800}
-.forecast-table td.hour.hour-red{background:#f9dfe1 !important;color:#641820;font-weight:800}
+.forecast-table td.hour.hour-red{background:var(--redbg) !important;color:#fff !important;font-weight:800}
 .forecast-table .hour{font-weight:700}
 #missionMap{height:260px;border:1px solid var(--line);border-radius:12px;margin-top:10px;z-index:1}.location-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.location-tools input{min-width:0;width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font-size:15px}.search-results{display:grid;gap:6px;margin-top:8px}.search-results button{text-align:left;white-space:normal}.forecast-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:9px}
 footer{font-size:11px;color:#687b8c;line-height:1.5;margin:18px 3px}
@@ -146,7 +146,7 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
   <button class="tile unknown" data-key="kp"><span class="name">Indice Kp</span><span class="value">—</span><span class="sub">NOAA · indice géomagnétique</span><span class="edit">⚙</span></button>
  </div>
  <div class="notice" id="heightNote">Les valeurs affichées à une hauteur sélectionnée sont limitées par les niveaux réellement fournis par le modèle. Les paramètres sans profil vertical resteront explicitement identifiés comme des valeurs de référence près du sol.</div>
- <div class="actions"><button class="btn primary" id="refresh">Actualiser maintenant</button><button class="btn" id="settings">Seuils & réglages</button></div>
+ <div class="actions"><button class="btn primary" id="refresh">Actualiser maintenant</button><button class="btn" id="radar">Carte Radar</button></div>
 </section>
 <section class="panel">
  <div class="sectionhead"><h2>Prévisions heure par heure · 24 h</h2><span class="small" id="forecastHeight">Hauteur sélectionnée : — m AGL</span></div>
@@ -167,7 +167,6 @@ dialog::backdrop{background:#10263d80}.modal{padding:18px}.modal h2{margin-botto
 <footer>Drone Weather · Prototype. Actualisation automatique toutes les 15 minutes lorsque la page est active. L'actualisation en arrière-plan n'est pas garantie par les navigateurs mobiles. Pour utiliser le GPS, ouvrir l'application via HTTPS et autoriser la localisation.</footer>
 </main>
 <dialog id="thresholdDialog"><div class="modal"><h2 id="modalTitle">Réglage</h2><div class="small" id="modalCurrent"></div><div id="modalFields"></div><div class="buttons"><button class="btn" id="cancelModal">Annuler</button><button class="btn primary" id="saveModal">Enregistrer</button></div></div></dialog>
-<dialog id="settingsDialog"><div class="modal"><h2>Seuils & réglages</h2><p class="small">Les limites sont enregistrées sur cet appareil. La vigilance orange commence à 90 % de la limite haute ou dans les 10 % au-dessus de la limite basse.</p><div id="settingsSummary" class="small"></div><div class="buttons"><button class="btn primary" id="closeSettings">Fermer</button></div></div></dialog>
 <div id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -193,6 +192,7 @@ limits.dew={...defaults.dew,...limits.dew,informational:true,enabled:false};
 limits.cloud={...defaults.cloud,...limits.cloud,informational:true,enabled:false};
 let lastData=null, currentHeight=Number(localStorage.getItem("dw_height")||50), currentHeightMax=Number(localStorage.getItem("dw_height_max")||500), timer=null, activeKey=null;
 let savedLocation=JSON.parse(localStorage.getItem("dw_location")||"null");
+let activeLocation=null;
 let locationMode=localStorage.getItem("dw_location_mode")||"gps";
 let pendingLocation=null,map=null,mapMarker=null;
 $("#height").max=currentHeightMax;$("#heightMax").value=currentHeightMax;
@@ -400,7 +400,7 @@ function renderForecast(w,h){
 async function refreshAll(){
  status("Actualisation…");$("#refresh").disabled=true;
  try{
-  const loc=await getLocation();const [w,kp]=await Promise.all([fetchWeather(loc),fetchKp()]);
+  const loc=await getLocation();activeLocation=loc;const [w,kp]=await Promise.all([fetchWeather(loc),fetchKp()]);
   const i=nearestIndex(w.hourly.time),h=currentHeight;
   const m=w.minutely_15,mi=m?.time?.length?nearestIndex(m.time):-1;
   const wind=mi>=0?windAt(m,h,mi):windAt(w.hourly,h,i);
@@ -482,8 +482,13 @@ function repaintFromLast(){
  paint("kp",v.kp,Number.isFinite(v.kp)?fmt(v.kp,2):"ND","NOAA");
  updateOverall();
 }
-$("#settings").onclick=()=>{let lines=Object.entries(limits).map(([k,l])=>`${l.label} : ${l.enabled?(l.min!==null?"min "+l.min+" ":"")+(l.max!==null?"max "+l.max:""):"non surveillé"}`).join("<br>");$("#settingsSummary").innerHTML=lines;$("#settingsDialog").showModal()};
-$("#closeSettings").onclick=()=>$("#settingsDialog").close();
+$("#radar").onclick=()=>{
+ const loc=activeLocation||(locationMode==="manual"?savedLocation:null);
+ if(!loc||!Number.isFinite(Number(loc.lat))||!Number.isFinite(Number(loc.lon))){toast("Position indisponible : actualise d'abord la météo ou active le GPS.");return;}
+ const lat=Number(loc.lat).toFixed(3),lon=Number(loc.lon).toFixed(3);
+ const url=`https://www.windy.com/-Weather-radar-radar?radar,${lat},${lon},8`;
+ window.open(url,"_blank","noopener,noreferrer");
+};
 $("#height").addEventListener("input",syncHeightSlider);
 $("#height").addEventListener("change",()=>{let n=Number($("#height").value);if(!Number.isFinite(n)||n<0||n>currentHeightMax){$("#height").value=currentHeight;syncHeightSlider();return}currentHeight=n;save();syncHeightSlider();refreshAll()});
 $("#heightMax").addEventListener("change",()=>{let n=Number($("#heightMax").value);if(!Number.isInteger(n)||n<1||n>500){toast("Choisis une hauteur maximale entre 1 et 500 m.");$("#heightMax").value=currentHeightMax;return}currentHeightMax=n;$("#height").max=n;if(currentHeight>n){currentHeight=n;$("#height").value=n}save();syncHeightSlider();refreshAll()});
