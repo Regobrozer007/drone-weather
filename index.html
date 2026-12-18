@@ -355,9 +355,9 @@ function precipitationRisk(probability,snowfall,iceValue){
  const snow=Number.isFinite(snowfall)&&snowfall>0;
  const medium=Number.isFinite(probability)&&probability>=30;
  const icingMedium=Number.isFinite(iceValue)&&iceValue>=1;
- if(snow)return {level:2,label:"Neige",state:"red",red:true};
+ if(snow)return {level:1,label:"Neige",state:"orange",red:false};
  if(medium&&icingMedium)return {level:2,label:"Modéré/fort",state:"red",red:true};
- if(medium)return {level:1,label:"Moyen",state:"orange",red:false};
+ if(medium)return {level:0,label:"Pluie",state:"blue",red:false};
  return {level:0,label:"Faible",state:"blue",red:false};
 }
 
@@ -408,7 +408,7 @@ async function refreshAll(){
   const get=(k)=>w.hourly[k]?.[i];
   const gustInfo=mi>=0?gustAt(m,h,mi):gustAt(w.hourly,h,i),gust=gustInfo?.v??null,temp=get("temperature_2m"),dew=get("dew_point_2m"),rh=get("relative_humidity_2m"),cloud=get("cloud_cover"),vis=get("visibility"),storm=get("thunderstorm_probability"),cape=get("cape"),freeze=get("freezing_level_height");
   const windVal=wind?.v??null;
-  paint("wind",windVal,windVal==null?"ND":fmt(windVal,1)+" km/h",windVal==null?"Donnée indisponible":fmt(windVal/3.6,2)+" m/s · estimation à "+h+" m · "+(windDirection?.quality||"direction indisponible"));
+  paint("wind",windVal,windVal==null?"ND":fmt(windVal,1)+" km/h",windVal==null?"Donnée indisponible":fmt(windVal/3.6,2)+" m/s · estimation à "+h+" m");
   const windValueEl=$("[data-key=\"wind\"] .value");
   if(windValueEl){const arrow=windDirection&&Number.isFinite(windDirection.v)?windArrowMarkup(windDirection.v):'<svg class="wind-arrow" viewBox="0 0 24 24" style="opacity:.25" aria-label="Direction indisponible"><path d="M12 2 L5 17 L12 13 L19 17 Z" fill="currentColor"/><path d="M12 13 V22" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>';windValueEl.innerHTML=`<span class="wind-reading"><span>${windVal==null?"ND":fmt(windVal,1)+" km/h"}</span>${arrow}</span>`;}
   paint("gust",gust,Number.isFinite(gust)?fmt(gust,1)+" km/h":"ND",Number.isFinite(gust)?fmt(gust/3.6,2)+" m/s · estimation à "+h+" m":"Non disponible · estimation impossible");
@@ -468,7 +468,7 @@ $("#saveModal").onclick=()=>{
 };
 function repaintFromLast(){
  if(!lastData)return;const v=lastData.values;
- paint("wind",v.wind,v.wind==null?"ND":fmt(v.wind,1)+" km/h",v.wind==null?"Indisponible":fmt(v.wind/3.6,2)+" m/s · estimation à "+lastData.height+" m · "+(lastData.windDirection?.quality||"direction indisponible"));
+ paint("wind",v.wind,v.wind==null?"ND":fmt(v.wind,1)+" km/h",v.wind==null?"Indisponible":fmt(v.wind/3.6,2)+" m/s · estimation à "+lastData.height+" m");
  paint("gust",v.gust,Number.isFinite(v.gust)?fmt(v.gust,1)+" km/h":"ND",Number.isFinite(v.gust)?fmt(v.gust/3.6,2)+" m/s · référence 10 m":"Indisponible");
  paint("temp",v.temp,Number.isFinite(v.temp)?fmt(v.temp,1)+" °C":"ND","Référence modèle 2 m");
  paint("dew",v.dew,Number.isFinite(v.dew)?fmt(v.dew,1)+" °C":"ND","Point de rosée modèle 2 m");
